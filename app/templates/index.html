@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block nav %}
+  {% if user %}
+    <span>Eingeloggt als {{ user.email }}</span>
+    <form method="post" action="{{ url_for('auth.logout') }}"><button>Logout</button></form>
+  {% else %}
+    <a href="{{ url_for('auth.login') }}">Login</a>
+    <a href="{{ url_for('auth.signup') }}">Registrieren</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <h1>Verbindungstest Supabase</h1>
+  {% if error %}
+    <p class="flash error">Fehler beim Lesen der Tabelle todos: {{ error }}</p>
+  {% elif todos %}
+    <ul>{% for t in todos %}<li>{{ t.title }}</li>{% endfor %}</ul>
+  {% else %}
+    <p>Tabelle todos ist leer.</p>
+  {% endif %}
+{% endblock %}

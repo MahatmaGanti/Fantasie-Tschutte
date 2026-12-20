@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% if mode == "signup" %}
+    <h1>Registrieren</h1>
+    <form method="post" action="{{ url_for('auth.signup') }}">
+  {% else %}
+    <h1>Login</h1>
+    <form method="post" action="{{ url_for('auth.login') }}">
+  {% endif %}
+    <label>E-Mail <input type="email" name="email" required autocomplete="email"></label>
+    <label>Passwort <input type="password" name="password" required minlength="6"
+      autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}"></label>
+    <button>{{ "Konto erstellen" if mode == "signup" else "Einloggen" }}</button>
+  </form>
+  {% if mode == "signup" %}
+    <p><a href="{{ url_for('auth.login') }}">Schon ein Konto? Einloggen</a></p>
+  {% else %}
+    <p><a href="{{ url_for('auth.signup') }}">Noch kein Konto? Registrieren</a></p>
+  {% endif %}
+{% endblock %}
