@@ -25,4 +25,4 @@ flowchart LR
 ## Offen
 - Row Level Security: Entwurf in [datenmodell.md](datenmodell.md#row-level-security)
 - Seiten und Module: Entwurf in [seitenstruktur.md](seitenstruktur.md)
-- [offen] Wie oft läuft der Import während der Spiele (alle 15 Min. oder nur nach Spielende)? Entscheidet der Sportmonks-Test. Stammdaten, Spielplan und Ausfälle täglich.
+- Live-Punkte während der Spiele alle 15 Minuten (entschieden 20.12.2026). Weil geplante GitHub-Workflows oft verspätet starten, startet pro Anstoss-Zeitfenster ein Lauf kurz vor Anpfiff und fragt danach selbst alle 15 Minuten ab, bis alle Spiele beendet sind. Stammdaten, Spielplan und Ausfälle täglich.

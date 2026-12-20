@@ -50,7 +50,7 @@ Zugriff: **Ö** = öffentlich, **M** = angemeldeter Manager, **A** = Admin. HTMX
 | `GET /transfers/spieler` (HTMX) | transfers | M | Spielerliste für eine Position mit Filtern (Verein, Position, nur bezahlbar) und Sortierung (Preis, Saisonpunkte) | UI-10–12, KAD-01 |
 | `POST /transfers/vorschau` (HTMX) | transfers | M | Übersicht: Ab- und Zugänge, Restbudget, übrige Gratis-Transfers, Punkteabzug | UI-14, TRA-03 |
 | `POST /transfers/bestaetigen` | transfers | M | Speichert über `kader_speichern` | TRA-01–05 |
-| `/ranglisten` | ranglisten | M | Gesamtrangliste mit Gesamtpunkten und Punkten der letzten Runde; in R2 dazu die eigenen Ligen | LIG-01, LIG-04 |
+| `/ranglisten` | ranglisten | M | Gesamtrangliste aller Manager mit Gesamtpunkten und Punkten der letzten Runde; in R2 dazu die eigenen privaten Ligen. Nur mit Login | LIG-01, LIG-04 |
 | `/spielplan`, `/spielplan/<nr>` | spielplan | Ö | Spiele einer Runde mit Anstosszeit (Europe/Zurich), Resultate, Verschiebungen | INF-03 |
 
 ### Weitere Seiten
@@ -78,7 +78,7 @@ Zugriff: **Ö** = öffentlich, **M** = angemeldeter Manager, **A** = Admin. HTMX
 | `/admin` | A | Übersicht: offene Runde, Spieler ohne Preis, letzte Job-Läufe | ADM-04 (R2) |
 | `/admin/preise` | A | CSV hochladen (Spalten `sportmonks_id;preis`), Vorschau, übernehmen; einzelne Preise ändern | ADM-01 |
 | `/admin/spieler-ohne-preis` | A | Liste mit Name, Verein, Position, erfasst am, Preis direkt setzen (HTMX) | ADM-05 |
-| `/admin/jobs` | A | Import oder Auswertung einer Runde starten (löst den GitHub-Workflow per `workflow_dispatch` aus), Status der Läufe | ADM-02, ADM-04 |
+| `/admin/jobs` (R2) | A | Import oder Auswertung einer Runde starten (löst den GitHub-Workflow per `workflow_dispatch` aus), Status der Läufe | ADM-02, ADM-04 |
 | `/admin/korrekturen` (R2) | A | Statistik eines Spielers in einem Spiel korrigieren, Protokoll | ADM-03 |
 
 ## Navigation
@@ -112,4 +112,4 @@ Auf dem Smartphone ist die untere Leiste fest: Mein Team, Transfers, Ranglisten,
 
 1. **Kader erstellen als eigene Seite?** Vorschlag: nein, dieselbe Seite `/transfers` mit leerem Spielfeld. Weniger Code, gleiche Bedienung.
 2. **Ranglisten nur für Angemeldete (entschieden 20.12.2026):** ja, in allen Releases.
-3. **Admin-Jobs starten:** Dafür braucht die App einen GitHub-Token mit Recht auf Workflows (als Umgebungsvariable bei Render/Railway). Alternative: Jobs nur in GitHub selbst starten. Vorschlag: zuerst nur in GitHub, Button später.
+3. **Admin-Jobs starten (entschieden 20.12.2026):** In R1 von Hand in GitHub (Actions, «Run workflow» mit Rundennummer). Der Button unter `/admin/jobs` kommt in R2 zusammen mit ADM-04; dafür braucht die App einen GitHub-Token mit Recht auf Workflows.

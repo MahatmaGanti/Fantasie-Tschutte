@@ -9,7 +9,7 @@ Noch nicht in Supabase angewendet. Offene Fragen stehen am Schluss.
 1. **Stammdaten kommen vom Import, Spielstände vom Manager.** Vereine, Spieler, Runden, Spiele und Statistiken schreibt nur der Import-Job (GitHub Actions mit dem Secret Key). Teams, Kader und Ligen schreiben die Manager über die Web-App, mit ihren eigenen Rechten (RLS).
 2. **Ein Kader pro Team und Spielrunde (Snapshot).** Für jede Runde gibt es 15 Zeilen in `kader_eintrag`. Vor der Deadline bearbeitet der Manager die Zeilen der nächsten Runde, danach sind sie eingefroren. Das macht Punkteberechnung, «Aufstellung der Vorrunde übernehmen» (AUF-07), verschobene Spiele (PKT-07) und Free Hit (CHP-05) einfach: Nach einem Free Hit wird die Runde davor kopiert statt der Free-Hit-Runde.
 3. **Die Deadline prüft die Datenbank selbst.** Jede Änderung vergleicht `now()` mit `spielrunde.deadline`. Damit ist AUF-05 auch dann erfüllt, wenn der Job zur Deadline nicht genau läuft.
-4. **Live-Punkte offen halten.** Statistiken haben einen `stand` (live, provisorisch, final). Ob der Job alle 15 Minuten live rechnet oder nur nach Spielende, ändert nur den Zeitplan des Jobs, nicht die Tabellen. Fehlt ein Wert live (z. B. Paraden), bleibt er `null` und die Punkte sind provisorisch (PKT-05).
+4. **Live-Punkte offen halten.** Statistiken haben einen `stand` (live, provisorisch, final). Wie oft der Job live rechnet (entschieden: alle 15 Minuten), ändert nur den Zeitplan des Jobs, nicht die Tabellen. Fehlt ein Wert live (z. B. Paraden), bleibt er `null` und die Punkte sind provisorisch (PKT-05).
 5. **Abgeleitetes nicht doppelt speichern.** Restbudget, Kaderwert, Altersschnitt und Ranglisten sind Views. Gespeichert werden nur Werte, die der Job für die Nachvollziehbarkeit festschreibt (Punkte pro Runde).
 
 ## ER-Diagramm
@@ -191,7 +191,7 @@ Alle Views mit `security_invoker = true`, damit RLS der Grundtabellen gilt.
 |---|---|---|
 | `v_spieler_liste` | Spieler mit Verein, Position, Preis, Saisonpunkten, laufendem Ausfall, nächstem Gegner (H/A) | KAD-01, UI-03, UI-10–12, UI-17 |
 | `v_team_budget` | Kaderwert (Summe `kaufpreis`) und Restbudget (100 Mio. minus Kaderwert) der offenen Runde | KAD-04, UI-14 |
-| `v_rangliste_gesamt` | Gesamtpunkte, Punkte letzte Runde, Kaderwert, Altersschnitt, Rang mit Tie-Break | LIG-01, LIG-04 |
+| `v_rangliste_gesamt` | Alle Manager (nur mit Login sichtbar): Gesamtpunkte, Punkte letzte Runde, Kaderwert, Altersschnitt, Rang mit Tie-Break | LIG-01, LIG-04 |
 | `v_rangliste_liga` (R2) | Wie oben, gefiltert auf Mitglieder einer Liga | LIG-04 |
 | `v_offene_runde` | Die nächste Runde mit Deadline in der Zukunft | INF-01, AUF-06 |
 
@@ -201,7 +201,7 @@ Das folgt dem BPMN-Diagramm «Ablauf einer Spielrunde» v2.
 
 1. **Vor der Deadline (Runde N offen):** Der Manager ändert `kader_eintrag`, `transfer` und `chip_einsatz` mit `spielrunde_id = N`. Jede Änderung läuft über eine Datenbankfunktion (siehe RLS), die Regeln und Deadline prüft.
 2. **Deadline erreicht:** Ab `now() >= deadline` lehnt die Datenbank jede Änderung für Runde N ab. Der nächste Job-Lauf setzt `status = laufend` und legt für Runde N+1 die `team_runde`- und `kader_eintrag`-Zeilen als Kopie an (nach einem Free Hit die Kopie von Runde N-1). Dabei schreibt er die Gratis-Transfers gut: `min(5, übrige + 1)`.
-3. **Während der Spiele:** Der Job schreibt `spieler_statistik` mit `stand = live` und berechnet daraus provisorische Punkte. Wie oft, entscheidet der Sportmonks-Test (15 Minuten oder nur nach Spielende).
+3. **Während der Spiele:** Der Job schreibt `spieler_statistik` mit `stand = live` und berechnet daraus provisorische Punkte. Sportmonks liefert alle nötigen Werte live (Test 20.12.2026). Intervall: alle 15 Minuten (entschieden 20.12.2026).
 4. **Nach Spielende:** finale Statistiken, Auto-Wechsel (AUF-08), Captain/Vize (AUF-09), Chip-Wirkung, Transferabzug. Ergebnis in `kader_eintrag.faktor/punkte` und `team_runde.punkte`.
 5. **Morgen nach dem letzten Spiel:** `status = final`, `final_am` gesetzt (PKT-04). Hat die Runde ein verschobenes Spiel, bleibt sie `provisorisch`, bis auch das Nachholspiel final ist. Gerechnet wird immer mit dem eingefrorenen Kader der ursprünglichen Runde (PKT-07).
 
@@ -250,9 +250,9 @@ Die gleichen Regeln stehen zusätzlich im Python-Modul `fantasy/regeln.py`, dami
 
 ## Offene Fragen
 
-1. **Regeln in der Datenbank:** Die drei Funktionen oben sind in SQL (PL/pgSQL), nicht in Python. Vorschlag: Ich schreibe und teste sie, die Punkteberechnung bleibt Python. Alternative wäre, dass Flask mit dem Secret Key schreibt; dann schützt aber nicht mehr die Datenbank selbst (QA-12). Einverstanden?
-2. **Live-Punkte:** Das Modell funktioniert für beide Fälle. Der Sportmonks-Test entscheidet nur, wie oft der Job während der Spiele läuft.
+1. **Regeln in der Datenbank (entschieden 20.12.2026):** Die drei Funktionen oben sind in SQL (PL/pgSQL), die Punkteberechnung bleibt Python. Grund: Mit dem eigenen Login könnte ein Manager Flask umgehen und die Datenbank direkt ansprechen (QA-12).
+2. **Live-Punkte (entschieden 20.12.2026):** alle 15 Minuten. Das Modell hängt nicht vom Intervall ab, ein Wechsel auf 5 Minuten wäre später nur eine Änderung am Job.
 3. **Deadline bei verschobenem erstem Spiel (entschieden 20.12.2026):** Die Deadline richtet sich nach dem ersten Spiel, das noch in der Runde stattfindet. Wird das erste Spiel kurzfristig verschoben, bleibt eine bereits abgelaufene Deadline gültig.
-4. **Spieler wechselt den Verein innerhalb der Liga:** Er bleibt in bestehenden Kadern. Zählt er für die Vereinsgrenze ab sofort beim neuen Verein? Vorschlag: ja, aber nur für neue Transfers; bestehende Kader müssen nicht angepasst werden.
+4. **Spieler wechselt den Verein innerhalb der Liga (entschieden 20.12.2026, wie FPL):** Er bleibt im Kader und zählt ab sofort beim neuen Verein. Dadurch können vorübergehend 4 Spieler eines Vereins im Kader sein. `kader_speichern` lehnt dann nur Käufe ab, die einen Verein über 3 bringen oder einen Verein mit schon über 3 Spielern weiter erhöhen; bestehende Spieler müssen nicht verkauft werden.
 5. **Ab Runde 34:** Meister- und Abstiegsrunde laufen in derselben Spielrunde (gleiche `nummer`). Vorschlag: keine eigene Tabelle dafür, nur `chip_haelfte = 2`. Format 2026/27 noch prüfen (DAT-07).
 6. **Teamname eindeutig (entschieden 20.12.2026):** ja, damit Ranglisten klar sind.
