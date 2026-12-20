@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Fantasie Tschutte{% endblock %}</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    nav { display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem; }
+    nav form { margin-left: auto; }
+    .flash.error { color: #b00020; }
+    .flash.info { color: #0b5394; }
+    label { display: block; margin: .5rem 0; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('main.index') }}"><strong>Fantasie Tschutte</strong></a>
+    {% block nav %}{% endblock %}
+  </nav>
+  {% for category, msg in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ category }}">{{ msg }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</body>
+</html>
