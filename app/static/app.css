@@ -240,7 +240,7 @@ td.r, th.r { text-align: right; }
 .bank .label { align-self: center; margin-right: .5rem; }
 
 /* Transfer-Seite ----------------------------------------------------------- */
-.transfer-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.transfer-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 @media (max-width: 900px) { .transfer-layout { grid-template-columns: 1fr; } }
 .statusleiste { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-bottom: 1rem; }
 .kennzahl { padding: .9rem 1rem; }
@@ -313,3 +313,12 @@ html, body { overflow-x: hidden; }
   td, th { padding: .55rem .6rem; }
   .filter select { flex: 1 1 45%; }
 }
+
+/* Auswahl-Liste neben dem Spielfeld: kompakter */
+.auswahl-liste td, .auswahl-liste th { padding: .5rem .55rem; }
+.auswahl-liste td:first-child, .auswahl-liste th:first-child { padding-left: .9rem; }
+.auswahl-liste .spielername { gap: .55rem; }
+.auswahl-liste .spielername b { font-size: .9rem; }
+.auswahl-liste .spielername small { white-space: nowrap; }
+.auswahl-liste .trikot { width: 26px; height: 26px; }
+.auswahl-liste .ausfall { padding: 0 .3rem; font-size: .7rem; }
