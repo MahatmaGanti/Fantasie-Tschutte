@@ -1,0 +1,26 @@
+{# Filter für die Spielerliste. Jede Änderung lädt nur die Tabelle neu (HTMX). #}
+<form class="filter" id="filter"
+      hx-get="{{ url_for('spieler.tabelle') }}" hx-target="#tabelle"
+      hx-trigger="change, input from:input[name=q] delay:250ms"
+      {% if modus != "auswahl" %}hx-push-url="{{ url_for('spieler.liste') }}"{% endif %}>
+  {% if modus == "auswahl" %}<input type="hidden" name="modus" value="auswahl">{% endif %}
+  <input class="suche" type="search" name="q" placeholder="Spieler suchen" value="{{ f.suche or '' }}" autocomplete="off">
+  <div class="segment" role="radiogroup" aria-label="Position">
+    {% for p, text in [("", "Alle"), ("TH", "TH"), ("VE", "VE"), ("MF", "MF"), ("ST", "ST")] %}
+      <label><input type="radio" name="position" value="{{ p }}" {{ "checked" if (f.position or "") == p }}><span>{{ text }}</span></label>
+    {% endfor %}
+  </div>
+  <select name="verein" aria-label="Verein">
+    <option value="">Alle Vereine</option>
+    {% for v in vereine %}<option value="{{ v.id }}" {{ "selected" if f.verein_id|string == v.id|string }}>{{ v.name }}</option>{% endfor %}
+  </select>
+  <select name="max_preis" aria-label="Höchstpreis">
+    <option value="">Jeder Preis</option>
+    {% for p in [10, 9, 8, 7, 6, 5, 4.5] %}<option value="{{ p }}" {{ "selected" if f.max_preis and f.max_preis|float == p }}>bis {{ p|mio }} Mio.</option>{% endfor %}
+  </select>
+  <select name="sort" aria-label="Sortierung">
+    {% for k, text in [("preis", "Preis absteigend"), ("preis_auf", "Preis aufsteigend"), ("punkte", "Punkte"), ("name", "Name")] %}
+      <option value="{{ k }}" {{ "selected" if f.sort == k }}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</form>

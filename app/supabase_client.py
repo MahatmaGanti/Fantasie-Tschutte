@@ -34,9 +34,11 @@ def get_supabase() -> Client:
 
 
 def current_user():
-    """Eingeloggter Nutzer oder None."""
-    try:
-        res = get_supabase().auth.get_user()
-    except Exception:
-        return None
-    return res.user if res else None
+    """Eingeloggter Nutzer oder None (einmal pro Request abgefragt)."""
+    if "user" not in g:
+        try:
+            res = get_supabase().auth.get_user()
+        except Exception:
+            res = None
+        g.user = res.user if res else None
+    return g.user

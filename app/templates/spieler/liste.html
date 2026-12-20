@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Spieler · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="seitenkopf">
+  <div>
+    <div class="label">Super League 2026/27</div>
+    <h1 style="margin-top:.4rem">Spieler</h1>
+    <p>Alle kaufbaren Spieler mit Preis, Saisonpunkten und nächstem Gegner.</p>
+  </div>
+</div>
+
+{% include "spieler/_filter.html" %}
+<div id="tabelle" class="tabelle-rahmen">{% include "spieler/_tabelle.html" %}</div>
+{% endblock %}

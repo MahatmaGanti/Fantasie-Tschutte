@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Team erstellen · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="formular karte">
+  <div class="label">Schritt 1 von 2</div>
+  <h2 style="margin:.4rem 0 .5rem">Wie heisst dein Team?</h2>
+  <p class="muted" style="margin:0 0 1.25rem; font-size:.9rem">3 bis 30 Zeichen, eindeutig in der ganzen Liga. Danach wählst du deine 15 Spieler.</p>
+  <form method="post">
+    <label class="feld"><span>Teamname</span><input name="name" required minlength="3" maxlength="30" autofocus placeholder="z. B. FC Chlausjäger"></label>
+    <button class="knopf akzent" style="width:100%">Weiter zum Kader</button>
+  </form>
+</div>
+{% endblock %}

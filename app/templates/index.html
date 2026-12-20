@@ -1,20 +1,50 @@
 {% extends "base.html" %}
 
-{% block nav %}
-  {% if user %}
-    <span>Eingeloggt als {{ user.email }}</span>
-    <form method="post" action="{{ url_for('auth.logout') }}"><button>Logout</button></form>
-  {% else %}
-    <a href="{{ url_for('auth.login') }}">Login</a>
-    <a href="{{ url_for('auth.signup') }}">Registrieren</a>
+{% block content %}
+<section class="held">
+  <div class="label">Super League · Saison 2026/27</div>
+  <h1 style="margin-top:.75rem">Dein Team. <span class="akzent">Deine Liga.</span></h1>
+  <p>Stell dir mit 100 Millionen ein Kader aus 15 Super-League-Spielern zusammen und sammle jede Runde Punkte.</p>
+  {% if runde %}
+    <div class="label">Deadline Runde {{ runde.nummer }} · {{ runde.deadline | zeit }}</div>
+    <div class="countdown" data-deadline="{{ runde.deadline }}">
+      <div class="karte"><b data-t="d">–</b><span>Tage</span></div>
+      <div class="karte"><b data-t="h">–</b><span>Std</span></div>
+      <div class="karte"><b data-t="m">–</b><span>Min</span></div>
+      <div class="karte"><b data-t="s">–</b><span>Sek</span></div>
+    </div>
   {% endif %}
+  <div style="margin-top:2rem; display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap">
+    {% if not user %}
+      <a class="knopf akzent" href="{{ url_for('auth.signup') }}">Jetzt mitspielen</a>
+      <a class="knopf" href="{{ url_for('spieler.liste') }}">Spieler ansehen</a>
+    {% elif not team %}
+      <a class="knopf akzent" href="{{ url_for('team.erstellen') }}">Team erstellen</a>
+    {% else %}
+      <a class="knopf akzent" href="{{ url_for('team.index') }}">Zu {{ team.name }}</a>
+      <a class="knopf" href="{{ url_for('transfers.index') }}">Transfers</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="karten">
+  <a class="karte" href="{{ url_for('transfers.index') }}"><div class="label">Kader</div><h3 style="margin-top:.4rem">15 Spieler, 100 Mio.</h3><p>2 Torhüter, 5 Verteidiger, 5 Mittelfeldspieler, 3 Stürmer. Höchstens 3 pro Verein.</p></a>
+  <a class="karte" href="{{ url_for('spieler.liste') }}"><div class="label">Spieler</div><h3 style="margin-top:.4rem">Alle Kader der Liga</h3><p>Filtern nach Position, Verein und Preis. Verletzte und Gesperrte siehst du sofort.</p></a>
+  <a class="karte" href="{{ url_for('spielplan.index') }}"><div class="label">Spielplan</div><h3 style="margin-top:.4rem">Jede Runde im Blick</h3><p>Anstosszeiten in Schweizer Zeit, Resultate und verschobene Spiele.</p></a>
+</div>
 {% endblock %}
 
-{% block content %}
-  <h1>Fantasie Tschutte</h1>
-  {% if user %}
-    <p>Willkommen! Hier entsteht bald dein Team.</p>
-  {% else %}
-    <p>Logge dich ein oder registriere dich, um mitzuspielen.</p>
-  {% endif %}
+{% block scripts %}
+<script>
+  const cd = document.querySelector(".countdown");
+  if (cd) {
+    const ziel = new Date(cd.dataset.deadline);
+    const tick = () => {
+      let s = Math.max(0, Math.floor((ziel - new Date()) / 1000));
+      const w = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
+      for (const k in w) cd.querySelector(`[data-t=${k}]`).textContent = String(w[k]).padStart(2, "0");
+    };
+    tick(); setInterval(tick, 1000);
+  }
+</script>
 {% endblock %}

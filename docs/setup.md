@@ -33,6 +33,22 @@ Wir arbeiten direkt auf dem gehosteten Projekt, alles liegt trotzdem im Repo:
 - Neue Tabellen sind für die API nicht automatisch freigegeben: neben der RLS-Policy braucht es ein `grant ... to anon, authenticated`.
 - Einmalig pro Rechner: `supabase login`, dann `supabase link --project-ref vzlgyhkjsvnujcnnvzqw`.
 
+## Import-Job Stammdaten
+Holt Saison, Vereine, Spieler (mit Position und Geburtsdatum), Spielplan und laufende Verletzungen und Sperren von Sportmonks und schreibt sie per Upsert über die `sportmonks_id` nach Supabase. Ein zweiter Lauf ändert nur, was sich geändert hat. Spieler, die in keinem Kader mehr stehen, werden auf `aktiv = false` gesetzt. Jeder Lauf steht in `import_lauf`.
+
+```
+python -m jobs.importieren --trocken             # nur holen und zusammenfassen
+python -m jobs.importieren                       # holen und schreiben (braucht SUPABASE_SECRET_KEY)
+python -m jobs.importieren --platzhalterpreise   # zusätzlich Testpreise für Spieler ohne Preis
+python -m jobs.importieren --aus-cache           # keine API-Calls, nur .cache/sportmonks
+```
+
+Sportmonks-Antworten werden 12 Stunden in `.cache/sportmonks/` zwischengespeichert. Ein Lauf ohne Cache braucht rund 27 API-Calls (12 Kader, 12 Vereine mit Ausfällen, Spielplan, Saison).
+
+Die **Platzhalterpreise** (4.0 bis 10.0 Mio., zufällig pro Spieler) sind nur zum Testen. Sobald die echten Preise per CSV kommen, überschreibt der Admin-Upload sie.
+
+In GitHub läuft der Job täglich um 05:00 UTC (`.github/workflows/import-stammdaten.yml`) oder von Hand über «Run workflow». Dafür braucht das Repository die Secrets `SPORTMONKS_API_TOKEN` und `SUPABASE_SECRET_KEY`.
+
 ## Deployment
 - Web-App: [offen] Render oder Railway. Dann Site-URL und Redirect-URL in `supabase/config.jsonc` ergänzen.
 - Import-Job: GitHub Actions mit den Keys als Repository Secrets

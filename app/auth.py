@@ -16,7 +16,9 @@ def login():
         except AuthError as e:
             flash(f"Login fehlgeschlagen: {e.message}", "error")
             return render_template("login.html", mode="login"), 400
-        return redirect(url_for("main.index"))
+        ziel = request.args.get("next") or ""
+        # Nur Pfade innerhalb der App, keine fremden Adressen
+        return redirect(ziel if ziel.startswith("/") and not ziel.startswith("//") else url_for("main.index"))
     return render_template("login.html", mode="login")
 
 

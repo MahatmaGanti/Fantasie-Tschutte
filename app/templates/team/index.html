@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import trikot %}
+{% block title %}{{ team.name }} · Fantasie Tschutte{% endblock %}
+
+{% macro platz(e) %}
+  {% set s = e.spieler %}
+  <div class="platz-wrap">
+    <div class="platz" title="{{ s.anzeigename }} · {{ s.verein }}">
+      {{ trikot(s.verein_kuerzel) }}
+      {% if e.ist_captain %}<span class="badge c" title="Captain">C</span>{% elif e.ist_vize %}<span class="badge" title="Vize-Captain">V</span>{% endif %}
+      <span class="name">{{ s.anzeigename.split(" ")[-1] }}{% if s.ausfall %} {{ "✚" if s.ausfall == "verletzung" else "▮" }}{% endif %}</span>
+      <span class="info">{% if s.gegner_kuerzel %}{{ s.gegner_kuerzel }} ({{ "H" if s.heim else "A" }}){% else %}–{% endif %}</span>
+    </div>
+  </div>
+{% endmacro %}
+
+{% block content %}
+<div class="seitenkopf">
+  <div>
+    <div class="label">{% if runde %}Runde {{ runde.nummer }} · Deadline {{ runde.deadline | zeit }}{% endif %}</div>
+    <h1 style="margin-top:.4rem">{{ team.name }}</h1>
+    <p>Formation {{ formation }} · Kaderwert {{ kaderwert|mio }} Mio. · Restbudget {{ (BUDGET - kaderwert)|mio }} Mio.</p>
+  </div>
+  <div class="aktionen"><a class="knopf" href="{{ url_for('transfers.index') }}">Transfers</a></div>
+</div>
+
+<div style="max-width:760px; margin:0 auto">
+  <div class="spielfeld">
+    <div class="strafraum oben"></div><div class="strafraum unten"></div>
+    {% for p in ["TH", "VE", "MF", "ST"] %}
+      <div class="reihe">{% for e in reihen[p] %}{{ platz(e) }}{% endfor %}</div>
+    {% endfor %}
+  </div>
+  <div class="bank">
+    <span class="label">Bank</span>
+    {% for e in bank %}{{ platz(e) }}{% endfor %}
+  </div>
+  <p class="muted" style="text-align:center; font-size:.85rem; margin-top:1rem">Aufstellung, Captain und Chips ändern kommt als nächste Story.</p>
+</div>
+{% endblock %}
