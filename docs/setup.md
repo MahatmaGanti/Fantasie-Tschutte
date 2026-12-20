@@ -13,7 +13,7 @@ python -m venv .venv
 pip install -r requirements.txt
 flask --app app run --debug
 ```
-Dann http://127.0.0.1:5000 öffnen. Die Startseite liest zur Kontrolle die Tabelle `todos`.
+Dann http://127.0.0.1:5000 öffnen. Die Befehle im Terminal von PyCharm (Alt+F12) oder in PowerShell im Projektordner eingeben.
 
 ## Umgebungsvariablen
 In `.env` (wird von git ignoriert). Vorlage: `.env.example`.

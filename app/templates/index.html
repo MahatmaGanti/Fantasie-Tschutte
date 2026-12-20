@@ -11,12 +11,10 @@
 {% endblock %}
 
 {% block content %}
-  <h1>Verbindungstest Supabase</h1>
-  {% if error %}
-    <p class="flash error">Fehler beim Lesen der Tabelle todos: {{ error }}</p>
-  {% elif todos %}
-    <ul>{% for t in todos %}<li>{{ t.title }}</li>{% endfor %}</ul>
+  <h1>Fantasie Tschutte</h1>
+  {% if user %}
+    <p>Willkommen! Hier entsteht bald dein Team.</p>
   {% else %}
-    <p>Tabelle todos ist leer.</p>
+    <p>Logge dich ein oder registriere dich, um mitzuspielen.</p>
   {% endif %}
 {% endblock %}
