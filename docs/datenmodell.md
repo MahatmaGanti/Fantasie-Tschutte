@@ -2,7 +2,7 @@
 
 Entwurf M2 (Systementwurf), Stand 20.12.2026. Grundlage: [Anforderungen](https://app.notion.com/p/43bfdaade352815b9dabd5b02d221e9c) (R1 zuerst), [Spielregeln](https://app.notion.com/p/43bfdaade35281a59067ea7b8db0d86c) und das BPMN-Diagramm «Ablauf einer Spielrunde» (v2).
 
-Umgesetzt als Migrationen in `supabase/migrations/2026122013*.sql`, noch nicht auf Supabase angewendet. Offene Fragen stehen am Schluss.
+Umgesetzt als Migrationen in `supabase/migrations/2026122013*.sql`, am 20.12.2026 auf Supabase angewendet. Offene Fragen stehen am Schluss.
 
 ## Grundideen
 
