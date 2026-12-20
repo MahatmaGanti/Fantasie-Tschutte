@@ -23,5 +23,6 @@ flowchart LR
 - Geheimnisse (API-Keys) nur in Umgebungsvariablen bzw. GitHub Secrets
 
 ## Offen
-- [offen] Row Level Security in Supabase: welche Regeln
-- [offen] Wie oft läuft der Import (täglich, nach jedem Spieltag, live)?
+- Row Level Security: Entwurf in [datenmodell.md](datenmodell.md#row-level-security)
+- Seiten und Module: Entwurf in [seitenstruktur.md](seitenstruktur.md)
+- Live-Punkte während der Spiele alle 15 Minuten (entschieden 20.12.2026). Weil geplante GitHub-Workflows oft verspätet starten, startet pro Anstoss-Zeitfenster ein Lauf kurz vor Anpfiff und fragt danach selbst alle 15 Minuten ab, bis alle Spiele beendet sind. Stammdaten, Spielplan und Ausfälle täglich.
