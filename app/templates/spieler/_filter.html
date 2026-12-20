@@ -14,12 +14,17 @@
     <option value="">Alle Vereine</option>
     {% for v in vereine %}<option value="{{ v.id }}" {{ "selected" if f.verein_id|string == v.id|string }}>{{ v.name }}</option>{% endfor %}
   </select>
+  {% if user %}
+  <label class="schalter" title="Spieler über dem Restbudget ausblenden">
+    <input type="checkbox" name="bezahlbar" value="1" {{ "checked" if bezahlbar }}><span>Nur bezahlbare</span>
+  </label>
+  {% endif %}
   <select name="max_preis" aria-label="Höchstpreis">
     <option value="">Jeder Preis</option>
     {% for p in [10, 9, 8, 7, 6, 5, 4.5] %}<option value="{{ p }}" {{ "selected" if f.max_preis and f.max_preis|float == p }}>bis {{ p|mio }} Mio.</option>{% endfor %}
   </select>
   <select name="sort" aria-label="Sortierung">
-    {% for k, text in [("preis", "Preis absteigend"), ("preis_auf", "Preis aufsteigend"), ("punkte", "Punkte"), ("name", "Name")] %}
+    {% for k, text in [("preis", "Preis absteigend"), ("preis_auf", "Preis aufsteigend"), ("punkte", "Punkte absteigend"), ("punkte_auf", "Punkte aufsteigend"), ("name", "Name")] %}
       <option value="{{ k }}" {{ "selected" if f.sort == k }}>{{ text }}</option>
     {% endfor %}
   </select>

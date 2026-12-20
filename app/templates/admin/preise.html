@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Preise · Admin{% endblock %}
+{% block content %}
+<div class="seitenkopf"><div><div class="label">Admin</div><h1 style="margin-top:.4rem">Preise hochladen</h1>
+  <p>CSV mit den Spalten <span class="mono">sportmonks_id;preis</span>. Zuerst kommt eine Vorschau, übernommen wird erst danach.</p></div></div>
+<form class="karte" method="post" enctype="multipart/form-data" style="max-width:640px">
+  <label class="feld"><span>CSV-Datei</span><input type="file" name="datei" accept=".csv,text/csv"></label>
+  <button class="knopf primaer" name="aktion" value="vorschau">Vorschau</button>
+</form>
+{% if fehler %}<div class="meldungen">{% for f in fehler %}<div class="meldung fehler">{{ f }}</div>{% endfor %}</div>{% endif %}
+{% if vorschau %}
+<form method="post" style="margin-top:1.25rem">
+  <textarea name="text" hidden>{{ text }}</textarea>
+  <div class="tabelle-rahmen">
+    <table><thead><tr><th>Spieler</th><th>Verein</th><th class="r">Bisher</th><th class="r">Neu</th></tr></thead>
+    <tbody>{% for v in vorschau %}<tr><td>{{ v.name }}</td><td>{{ v.verein }}</td><td class="r zahl">{{ v.alt|mio }}</td><td class="r zahl"><b>{{ v.neu|mio }}</b></td></tr>{% endfor %}</tbody></table>
+  </div>
+  <div class="aktionen" style="margin-top:1rem"><button class="knopf akzent" name="aktion" value="uebernehmen" {{ "disabled" if fehler }}>{{ vorschau|length }} Preise übernehmen</button></div>
+</form>
+{% endif %}
+{% endblock %}

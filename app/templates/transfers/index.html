@@ -6,9 +6,11 @@
   <div>
     <div class="label">{{ team.name }}{% if runde %} · Deadline Runde {{ runde.nummer }}: {{ runde.deadline | zeit }}{% endif %}</div>
     <h1 style="margin-top:.4rem">{{ "Kader erstellen" if erster_kader else "Transfers" }}</h1>
-    <p>{% if erster_kader %}Wähle 15 Spieler: 2 TH, 5 VE, 5 MF, 3 ST, höchstens 3 pro Verein, total bis 100 Mio.{% else %}Tippe einen Spieler auf dem Feld an, um ihn zu ersetzen.{% endif %}</p>
+    <p>{% if erster_kader %}Wähle 15 Spieler: 2 TH, 5 VE, 5 MF, 3 ST, höchstens 3 pro Verein, total bis 100 Mio.{% else %}Tippe einen Spieler auf dem Feld an, um ihn zu ersetzen. Ein Verkauf bringt seinen Kaufpreis zurück.{% endif %}
+    {% if info %}<br><span class="zahl">{{ info.gratis_transfers }}</span> Gratis-Transfers, bisher <span class="zahl">{{ info.transfers_total or 0 }}</span> in dieser Runde{% if info.transfer_abzug %}, Abzug <span class="zahl">−{{ info.transfer_abzug }}</span> Punkte{% endif %}.{% endif %}</p>
   </div>
   <div class="aktionen">
+    <span class="grund" id="grund" aria-live="polite"></span>
     <button class="knopf" id="zuruecksetzen" type="button">Zurücksetzen</button>
     <button class="knopf akzent" id="speichern" type="button" disabled>Kader speichern</button>
   </div>

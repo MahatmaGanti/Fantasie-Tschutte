@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import countdown %}
 
 {% block content %}
 <section class="held">
@@ -7,12 +8,7 @@
   <p>Stell dir mit 100 Millionen ein Kader aus 15 Super-League-Spielern zusammen und sammle jede Runde Punkte.</p>
   {% if runde %}
     <div class="label">Deadline Runde {{ runde.nummer }} · {{ runde.deadline | zeit }}</div>
-    <div class="countdown" data-deadline="{{ runde.deadline }}">
-      <div class="karte"><b data-t="d">–</b><span>Tage</span></div>
-      <div class="karte"><b data-t="h">–</b><span>Std</span></div>
-      <div class="karte"><b data-t="m">–</b><span>Min</span></div>
-      <div class="karte"><b data-t="s">–</b><span>Sek</span></div>
-    </div>
+    {{ countdown(runde.deadline) }}
   {% endif %}
   <div style="margin-top:2rem; display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap">
     {% if not user %}
@@ -34,17 +30,4 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-<script>
-  const cd = document.querySelector(".countdown");
-  if (cd) {
-    const ziel = new Date(cd.dataset.deadline);
-    const tick = () => {
-      let s = Math.max(0, Math.floor((ziel - new Date()) / 1000));
-      const w = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
-      for (const k in w) cd.querySelector(`[data-t=${k}]`).textContent = String(w[k]).padStart(2, "0");
-    };
-    tick(); setInterval(tick, 1000);
-  }
-</script>
-{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='countdown.js') }}"></script>{% endblock %}

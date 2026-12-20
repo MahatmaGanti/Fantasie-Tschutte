@@ -10,10 +10,19 @@
 {% macro pos(p) -%}<span class="pos pos-{{ p }}" title="{{ POSITION_NAME[p] }}">{{ p }}</span>{%- endmacro %}
 
 {% macro ausfall(typ, bis) -%}
-{% if typ == "verletzung" %}<span class="ausfall ausfall-verletzung" title="Verletzt{% if bis %} bis {{ bis }}{% endif %}">✚ verletzt</span>
-{% elif typ == "sperre" %}<span class="ausfall ausfall-sperre" title="Gesperrt{% if bis %} bis {{ bis }}{% endif %}">▮ gesperrt</span>{% endif %}
+{% if typ == "verletzung" %}<span class="ausfall ausfall-verletzung" title="Verletzt{% if bis %} bis {{ bis | tag }}{% endif %}">✚ verletzt</span>
+{% elif typ == "sperre" %}<span class="ausfall ausfall-sperre" title="Gesperrt{% if bis %} bis {{ bis | tag }}{% endif %}">▮ gesperrt</span>{% endif %}
 {%- endmacro %}
 
 {% macro gegner(s) -%}
 {% if s.gegner_kuerzel %}{{ s.gegner_kuerzel }} <span class="muted">({{ "H" if s.heim else "A" }})</span>{% else %}<span class="muted">–</span>{% endif %}
+{%- endmacro %}
+
+{% macro countdown(deadline, klein=false) -%}
+<div class="countdown {{ 'klein' if klein }}" data-deadline="{{ deadline }}" title="Deadline {{ deadline | datum }}">
+  <div class="karte"><b data-t="d">–</b><span>Tage</span></div>
+  <div class="karte"><b data-t="h">–</b><span>Std</span></div>
+  <div class="karte"><b data-t="m">–</b><span>Min</span></div>
+  <div class="karte"><b data-t="s">–</b><span>Sek</span></div>
+</div>
 {%- endmacro %}

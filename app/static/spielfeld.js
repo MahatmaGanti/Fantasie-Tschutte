@@ -41,7 +41,7 @@
         b.type = "button";
         if (s) {
           b.className = "platz";
-          b.title = `${s.name} entfernen`;
+          b.title = `${s.name} ersetzen: entfernt ihn und zeigt alle ${pos}`;
           b.append(trikot(s));
           const n = document.createElement("span"); n.className = "name"; n.textContent = nachname(s.name);
           const info = document.createElement("span"); info.className = "info"; info.textContent = `${s.preis.toFixed(1)} · ${s.gegner || s.kuerzel}`;
@@ -65,8 +65,21 @@
     $("budgetbalken").style.width = Math.min(100, wert / BUDGET * 100) + "%";
     $("anzahl").textContent = `${kader.length}/15`;
     $("anzahlbalken").style.width = (kader.length / 15 * 100) + "%";
-    $("speichern").disabled = kader.length !== 15 || rest < 0 || !ungespeichert;
+    const gruende = kaderGruende();
+    $("speichern").disabled = gruende.length > 0 || !ungespeichert;
+    $("grund").textContent = ungespeichert || kader.length < 15 ? gruende[0] || "" : "";
     listeMarkieren();
+  }
+
+  // Warum «Speichern» gesperrt ist (UI-13)
+  function kaderGruende() {
+    const g = [];
+    for (const [pos, n] of Object.entries(SOLL)) {
+      const ist = kader.filter((s) => s.pos === pos).length;
+      if (ist < n) g.push(`Es fehlen noch ${n - ist} ${pos}.`);
+    }
+    if (summe() > BUDGET + 1e-9) g.push(`Budget um ${(summe() - BUDGET).toFixed(1)} Mio. überschritten.`);
+    return g;
   }
 
   // Zeilen der Spielerliste: im Kader / nicht wählbar markieren
@@ -113,6 +126,11 @@
     }
     ungespeichert = true;
     zeichnen();
+  });
+
+  // «Nur bezahlbare» richtet sich nach dem aktuellen Restbudget auf dem Feld (UI-12)
+  document.body.addEventListener("htmx:configRequest", (e) => {
+    if (e.target.id === "filter") e.detail.parameters.budget = (BUDGET - summe()).toFixed(1);
   });
 
   document.body.addEventListener("htmx:afterSwap", (e) => { if (e.target.id === "tabelle") listeMarkieren(); });

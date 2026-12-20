@@ -50,5 +50,7 @@ Die **Platzhalterpreise** (4.0 bis 10.0 Mio., zufällig pro Spieler) sind nur zu
 In GitHub läuft der Job täglich um 05:00 UTC (`.github/workflows/import-stammdaten.yml`) oder von Hand über «Run workflow». Dafür braucht das Repository die Secrets `SPORTMONKS_API_TOKEN` und `SUPABASE_SECRET_KEY`.
 
 ## Deployment
-- Web-App: [offen] Render oder Railway. Dann Site-URL und Redirect-URL in `supabase/config.jsonc` ergänzen.
+- Web-App: Render, beschrieben in `render.yaml` (Blueprint). Einmalig: Render-Konto anlegen, «New > Blueprint», Repository wählen, `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` im Render-Dashboard eintragen. `FLASK_SECRET_KEY` erzeugt Render selbst. Jeder Merge auf `main` deployt neu.
+- Danach die Render-URL in `supabase/config.jsonc` als Site-URL und Redirect-URL (`<url>/auth/callback`) eintragen und mit `supabase config push` hochladen.
+- Der Free-Plan schläft nach 15 Minuten ohne Aufruf ein, der erste Aufruf danach dauert einige Sekunden.
 - Import-Job: GitHub Actions mit den Keys als Repository Secrets

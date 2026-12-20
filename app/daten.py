@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from functools import wraps
-from zoneinfo import ZoneInfo
 
-from flask import flash, redirect, request, url_for
+from flask import abort, flash, redirect, request, url_for
+
+from fantasy.regeln import BUDGET, KADER_SOLL  # noqa: F401  (für Templates und Seiten)
 
 from .supabase_client import current_user, get_supabase
 
-ZUERICH = ZoneInfo("Europe/Zurich")
-BUDGET = 100.0
-KADER_SOLL = {"TH": 2, "VE": 5, "MF": 5, "ST": 3}
 POSITION_NAME = {"TH": "Torhüter", "VE": "Verteidiger", "MF": "Mittelfeld", "ST": "Sturm"}
 
 # Vereinsfarben für die Trikot-Grafik (keine Logos, RB-07): Körper, Ärmel
@@ -28,18 +25,29 @@ def farben(kuerzel: str | None) -> tuple[str, str]:
     return VEREINSFARBEN.get((kuerzel or "")[:3], ("#3f3f46", "#a1a1aa"))
 
 
-def zeit(iso: str | None) -> datetime | None:
-    if not iso:
-        return None
-    return datetime.fromisoformat(iso).astimezone(ZUERICH)
-
-
 def login_noetig(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
         if current_user() is None:
             flash("Bitte melde dich zuerst an.", "info")
             return redirect(url_for("auth.login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def ist_admin(user=None) -> bool:
+    """Admin = app_metadata.rolle 'admin'. Setzen kann das nur der Service-Zugang (BEN-07)."""
+    user = user if user is not None else current_user()
+    return bool(user) and (getattr(user, "app_metadata", None) or {}).get("rolle") == "admin"
+
+
+def admin_noetig(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if current_user() is None:
+            return redirect(url_for("auth.login", next=request.path))
+        if not ist_admin():
+            abort(403)
         return view(*args, **kwargs)
     return wrapper
 
@@ -60,7 +68,8 @@ def eigenes_team(user_id: str) -> dict | None:
 
 SORTIERUNG = {
     "preis": ("preis", True), "preis_auf": ("preis", False),
-    "punkte": ("saisonpunkte", True), "name": ("anzeigename", False),
+    "punkte": ("saisonpunkte", True), "punkte_auf": ("saisonpunkte", False),
+    "name": ("anzeigename", False),
 }
 
 
@@ -78,6 +87,11 @@ def spielerliste(position=None, verein_id=None, max_preis=None, suche=None, sort
     spalte, absteigend = SORTIERUNG.get(sort, SORTIERUNG["preis"])
     q = q.order(spalte, desc=absteigend).order("anzeigename")
     return q.limit(limit).execute().data
+
+
+def restbudget(user_id: str) -> float | None:
+    rows = get_supabase().table("v_team_budget").select("restbudget").eq("team_id", user_id).execute().data
+    return float(rows[0]["restbudget"]) if rows else None
 
 
 def kader(team_id: str, runde_id: int | None) -> tuple[list[dict], int | None]:
