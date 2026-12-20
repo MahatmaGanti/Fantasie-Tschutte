@@ -218,7 +218,7 @@ $$;
 | Tabelle | Lesen | Schreiben |
 |---|---|---|
 | Stammdaten (`saison`, `spielrunde`, `verein`, `spiel`, `spieler`, `spieler_ausfall`, `spieler_statistik`, `punkteregel`) | Alle, auch nicht angemeldet (Spielplan und Regeln sind öffentlich) | Nur Import-Job. Admin zusätzlich: `spieler.preis` (ADM-01), `spieler_statistik` (ADM-03), `punkteregel` |
-| `team` | Alle Angemeldeten (für Ranglisten) | Eigene Zeile: anlegen mit `id = auth.uid()`, Name ändern |
+| `team` | Alle Angemeldeten (für Ranglisten; Ranglisten gibt es nie ohne Login, entschieden 20.12.2026) | Eigene Zeile: anlegen mit `id = auth.uid()`, Name ändern |
 | `kader_eintrag`, `team_runde`, `chip_einsatz`, `transfer` | Eigene immer. Fremde erst, wenn die Deadline der Runde vorbei ist (LIG-05) | Keine direkten Schreibrechte. Nur über Datenbankfunktionen, siehe unten |
 | `liga` (R2) | Mitglieder der Liga | Anlegen für Angemeldete; Beitritt per Code über Funktion |
 | `liga_mitglied` (R2) | Mitglieder derselben Liga | Eigene Zeile löschen (Liga verlassen) |
@@ -252,7 +252,7 @@ Die gleichen Regeln stehen zusätzlich im Python-Modul `fantasy/regeln.py`, dami
 
 1. **Regeln in der Datenbank:** Die drei Funktionen oben sind in SQL (PL/pgSQL), nicht in Python. Vorschlag: Ich schreibe und teste sie, die Punkteberechnung bleibt Python. Alternative wäre, dass Flask mit dem Secret Key schreibt; dann schützt aber nicht mehr die Datenbank selbst (QA-12). Einverstanden?
 2. **Live-Punkte:** Das Modell funktioniert für beide Fälle. Der Sportmonks-Test entscheidet nur, wie oft der Job während der Spiele läuft.
-3. **Deadline bei verschobenem erstem Spiel:** Vorschlag: Die Deadline richtet sich nach dem ersten Spiel, das noch in der Runde stattfindet. Wird das erste Spiel kurzfristig verschoben, bleibt eine bereits abgelaufene Deadline gültig.
+3. **Deadline bei verschobenem erstem Spiel (entschieden 20.12.2026):** Die Deadline richtet sich nach dem ersten Spiel, das noch in der Runde stattfindet. Wird das erste Spiel kurzfristig verschoben, bleibt eine bereits abgelaufene Deadline gültig.
 4. **Spieler wechselt den Verein innerhalb der Liga:** Er bleibt in bestehenden Kadern. Zählt er für die Vereinsgrenze ab sofort beim neuen Verein? Vorschlag: ja, aber nur für neue Transfers; bestehende Kader müssen nicht angepasst werden.
 5. **Ab Runde 34:** Meister- und Abstiegsrunde laufen in derselben Spielrunde (gleiche `nummer`). Vorschlag: keine eigene Tabelle dafür, nur `chip_haelfte = 2`. Format 2026/27 noch prüfen (DAT-07).
-6. **Teamname eindeutig?** Vorschlag: ja, damit Ranglisten klar sind.
+6. **Teamname eindeutig (entschieden 20.12.2026):** ja, damit Ranglisten klar sind.

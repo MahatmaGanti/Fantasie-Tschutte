@@ -111,5 +111,5 @@ Auf dem Smartphone ist die untere Leiste fest: Mein Team, Transfers, Ranglisten,
 ## Offene Fragen
 
 1. **Kader erstellen als eigene Seite?** Vorschlag: nein, dieselbe Seite `/transfers` mit leerem Spielfeld. Weniger Code, gleiche Bedienung.
-2. **Ranglisten nur für Angemeldete?** Vorschlag: ja in R1 und R2, öffentlich erst ab R3.
+2. **Ranglisten nur für Angemeldete (entschieden 20.12.2026):** ja, in allen Releases.
 3. **Admin-Jobs starten:** Dafür braucht die App einen GitHub-Token mit Recht auf Workflows (als Umgebungsvariable bei Render/Railway). Alternative: Jobs nur in GitHub selbst starten. Vorschlag: zuerst nur in GitHub, Button später.
