@@ -10,7 +10,8 @@ Technische Doku, die nah am Code bleibt. Planung, Board und Sprints laufen in No
 | [lastenheft.md](lastenheft.md) | Anforderungen und Abgrenzung |
 | [spielregeln.md](spielregeln.md) | Budget, Kader, Transfers, Punktesystem |
 | [architektur.md](architektur.md) | Flask, Supabase, Import-Job, Hosting |
-| [datenmodell.md](datenmodell.md) | Tabellen und Beziehungen |
+| [datenmodell.md](datenmodell.md) | Tabellen, Beziehungen, RLS-Regeln |
+| [seitenstruktur.md](seitenstruktur.md) | Seiten, URLs und Code-Aufteilung der Flask-App |
 | [datenquelle.md](datenquelle.md) | Welche Sportmonks-Daten wie genutzt werden |
 | [entscheide.md](entscheide.md) | Kurze Notizen zu wichtigen Entscheiden |
 | [setup.md](setup.md) | Lokal starten, Umgebungsvariablen, Deployment |

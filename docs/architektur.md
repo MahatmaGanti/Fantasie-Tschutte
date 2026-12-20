@@ -23,5 +23,6 @@ flowchart LR
 - Geheimnisse (API-Keys) nur in Umgebungsvariablen bzw. GitHub Secrets
 
 ## Offen
-- [offen] Row Level Security in Supabase: welche Regeln
-- [offen] Wie oft läuft der Import (täglich, nach jedem Spieltag, live)?
+- Row Level Security: Entwurf in [datenmodell.md](datenmodell.md#row-level-security)
+- Seiten und Module: Entwurf in [seitenstruktur.md](seitenstruktur.md)
+- [offen] Wie oft läuft der Import während der Spiele (alle 15 Min. oder nur nach Spielende)? Entscheidet der Sportmonks-Test. Stammdaten, Spielplan und Ausfälle täglich.
