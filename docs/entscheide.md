@@ -2,6 +2,9 @@
 
 Kurze Notizen zu wichtigen Entscheiden. Neue Einträge oben anfügen.
 
+## 2026-12-23 Neue Preise bis zur ersten Deadline
+Ändert der Admin Preise, gelten sie auch für gespeicherte Teams, deren erste Deadline noch nicht vorbei ist. Danach bleibt der Kaufpreis fix (TRA-05). Sonst hätten früh erstellte Teams einen Vorteil. Ein Team kann dadurch über 100 Mio. liegen. Es bleibt gültig, beim nächsten Speichern gilt das Budget wieder. Alternative war, den Kaufpreis immer fix zu lassen.
+
 ## 2026-12-23 Sonderfälle bei den Punkten
 Von Nicolas bestätigt:
 - Gelb-Rot zählt total −3, ohne zusätzlichen Abzug für die gelben Karten.

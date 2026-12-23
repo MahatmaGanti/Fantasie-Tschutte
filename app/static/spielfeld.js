@@ -80,7 +80,7 @@
     const gruende = kaderGruende();
     $("speichern").disabled = gruende.length > 0 || !ungespeichert;
     $("zuruecksetzen").disabled = !ungespeichert;
-    $("grund").textContent = ungespeichert || kader.length < 15 ? gruende[0] || "" : "";
+    $("grund").textContent = ungespeichert || kader.length < 15 || rest < -1e-9 ? gruende[0] || "" : "";
     // «Nur bezahlbare» an das neue Restbudget anpassen (UI-12)
     if (wert !== letzterWert && document.querySelector("#filter input[name=bezahlbar]")?.checked) htmx.trigger("#filter", "change");
     letzterWert = wert;

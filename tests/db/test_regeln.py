@@ -429,6 +429,33 @@ def test_admin_setzt_preis(db, welt):
         db.conn.execute("update spieler set preis = 3.0 where id = %s", [sid])
 
 
+def _preis_setzen(db, welt, sid, preis):
+    db.als(welt["users"]["anna"], admin=True)
+    db.conn.execute("update spieler set preis = %s where id = %s", [preis, sid])
+    db.als_postgres()
+
+
+def _kaufpreise(db, team, sid):
+    return [float(z[0]) for z in db.zeilen(
+        "select kaufpreis from kader_eintrag where team_id = %s and spieler_id = %s order by spielrunde_id", [team, sid])]
+
+
+def test_neuer_preis_gilt_bis_zur_ersten_deadline(db, welt, standard_kader):
+    anna = welt["users"]["anna"]
+    team_anlegen(db, anna, "Annas Elf")
+    kader_speichern(db, welt["runden"][2], standard_kader)
+    _preis_setzen(db, welt, standard_kader[0], 12.5)
+    assert _kaufpreise(db, anna, standard_kader[0]) == [12.5]
+    _preis_setzen(db, welt, standard_kader[0], None)           # nicht mehr kaufbar: Kaufpreis bleibt
+    assert _kaufpreise(db, anna, standard_kader[0]) == [12.5]
+
+
+def test_neuer_preis_aendert_nach_der_ersten_deadline_nichts(db, welt, standard_kader, anna_in_runde_3):
+    vorher = _kaufpreise(db, anna_in_runde_3, standard_kader[0])
+    _preis_setzen(db, welt, standard_kader[0], 12.5)
+    assert len(vorher) == 2 and _kaufpreise(db, anna_in_runde_3, standard_kader[0]) == vorher
+
+
 def test_private_liga(db, welt):
     anna, beat, carla = (welt["users"][n] for n in ("anna", "beat", "carla"))
     team_anlegen(db, anna, "Annas Elf")
