@@ -55,6 +55,10 @@ def spiel_offen(spiel: dict, deadline: datetime) -> bool:
 
 def runden_status(spiele: list[dict], deadline: datetime, jetzt: datetime) -> str:
     """laufend, provisorisch oder final (PKT-04). Verschobene Spiele halten die Runde provisorisch."""
+    # Wird ein abgebrochenes Spiel unter einer neuen Sportmonks-ID nachgeholt, ersetzt das neue das alte
+    gespielt = {(s.get("heim_verein_id"), s.get("gast_verein_id")) for s in spiele if s["status"] == "beendet"}
+    spiele = [s for s in spiele if s["status"] != "verschoben" or s.get("heim_verein_id") is None
+              or (s["heim_verein_id"], s["gast_verein_id"]) not in gespielt]
     if any(spiel_offen(s, deadline) for s in spiele):
         return "laufend"
     if not spiele or any(s["status"] not in ("beendet", "abgesagt") for s in spiele):

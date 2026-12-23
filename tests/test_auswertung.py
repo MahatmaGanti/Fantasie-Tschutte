@@ -185,6 +185,31 @@ def test_verschobenes_spiel_haelt_runde_provisorisch():
     assert auswerten.runden_status([spiel("beendet"), spiel("abgesagt")], D, viel_spaeter) == "final"
 
 
+def test_nachgespielt_unter_neuer_id_ersetzt_das_abgebrochene_spiel():
+    alt = spiel("verschoben") | {"heim_verein_id": 1, "gast_verein_id": 2}
+    neu = spiel("beendet", 24 * 30, id=9) | {"heim_verein_id": 1, "gast_verein_id": 2}
+    spaeter = D + timedelta(days=40)
+    assert auswerten.runden_status([alt, spiel("beendet", id=3)], D, spaeter) == "provisorisch"
+    assert auswerten.runden_status([alt, neu], D, spaeter) == "final"
+
+
+def test_auswechslung_vor_dem_gegentor_kostet_nichts():
+    # 70 Minuten gespielt, bei 0:0 ausgewechselt, das Team verliert 0:1 in der 89. Minute
+    raus = spieler_statistik(_aufgebot(MINUTES_PLAYED=70), live=False)[0]
+    drin = spieler_statistik(_aufgebot(MINUTES_PLAYED=90, GOALS_CONCEDED=1), live=False)[0]
+    assert spielerpunkte(raus, "VE")[0] == 6 and spielerpunkte(drin, "VE")[0] == 2
+
+
+def test_preisliste_lesen():
+    from app.admin import datei_text, preise_lesen
+    text = "sportmonks_id;Spieler;Verein;Position;Preis\r\n7;Müller, Max;Thun;ST;5,5\r\n8;B;Thun;TH;\r\n9;C;Thun;TH;4\r\n"
+    assert preise_lesen(datei_text(text.encode("cp1252"))) == preise_lesen(datei_text(text.encode("utf-8-sig"))) \
+        == ([(7, 5.5), (9, 4.0)], [], 1)
+    assert preise_lesen("7;5.5\n8,4")[0] == [(7, 5.5)]
+    assert len(preise_lesen("sportmonks_id;Preis\n7;3\n8;5.55\n9;x\n10;nan\n11;4\n11;5")[1]) == 5
+    assert preise_lesen("Name;Preis\nA;5")[1]
+
+
 def test_nachholspiel_ist_nicht_offen():
     assert auswerten.spiel_offen(spiel("geplant", 26), D)
     assert not auswerten.spiel_offen(spiel("geplant", 24 * 40), D)

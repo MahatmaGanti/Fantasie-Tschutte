@@ -5,7 +5,7 @@
 <div class="karten">
   <div class="karte"><div class="label">Offene Runde</div><h3 style="margin-top:.4rem">{% if runde %}Runde {{ runde.nummer }}{% else %}keine{% endif %}</h3><p>{% if runde %}Deadline {{ runde.deadline | datum }}{% endif %}</p></div>
   <a class="karte" href="{{ url_for('admin.ohne_preis') }}"><div class="label">Spieler ohne Preis</div><h3 style="margin-top:.4rem" class="zahl">{{ ohne_preis }}</h3><p>Nicht kaufbar, bis ein Preis gesetzt ist.</p></a>
-  <a class="karte" href="{{ url_for('admin.preise') }}"><div class="label">Preise</div><h3 style="margin-top:.4rem">CSV hochladen</h3><p>Spalten sportmonks_id;preis, mit Vorschau.</p></a>
+  <a class="karte" href="{{ url_for('admin.preise') }}"><div class="label">Preise</div><h3 style="margin-top:.4rem">CSV hochladen</h3><p>Spielerliste herunterladen, ausfüllen, hochladen.</p></a>
 </div>
 <h2 style="margin:2rem 0 1rem">Letzte Job-Läufe</h2>
 <div class="tabelle-rahmen">

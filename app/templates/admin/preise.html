@@ -2,12 +2,13 @@
 {% block title %}Preise · Admin{% endblock %}
 {% block content %}
 <div class="seitenkopf"><div><div class="label">Admin</div><h1 style="margin-top:.4rem">Preise hochladen</h1>
-  <p>CSV mit den Spalten <span class="mono">sportmonks_id;preis</span>. Zuerst kommt eine Vorschau, übernommen wird erst danach.</p></div></div>
+  <p><a class="akzent" href="{{ url_for('admin.preise_vorlage') }}">Liste aller Spieler herunterladen</a>, die Spalte «Preis» ausfüllen (3.5 bis 20, z. B. 5.5), als CSV speichern und hier hochladen. Leere Felder werden übersprungen. Zuerst kommt eine Vorschau, übernommen wird erst danach.</p></div></div>
 <form class="karte" method="post" enctype="multipart/form-data" style="max-width:640px">
   <label class="feld"><span>CSV-Datei</span><input type="file" name="datei" accept=".csv,text/csv"></label>
   <button class="knopf primaer" name="aktion" value="vorschau">Vorschau</button>
 </form>
 {% if fehler %}<div class="meldungen">{% for f in fehler %}<div class="meldung fehler">{{ f }}</div>{% endfor %}</div>{% endif %}
+{% if hinweise %}<div class="meldungen">{% for h in hinweise %}<div class="meldung">{{ h }}</div>{% endfor %}</div>{% endif %}
 {% if vorschau %}
 <form method="post" style="margin-top:1.25rem">
   <textarea name="text" hidden>{{ text }}</textarea>
