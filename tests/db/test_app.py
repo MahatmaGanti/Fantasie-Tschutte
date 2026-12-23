@@ -347,6 +347,14 @@ def test_preisliste_herunterladen_ausfuellen_hochladen(app, lokal, db, welt):
     a.post("/admin/preise", data={"text": voll, "aktion": "uebernehmen"})
     db.als_postgres()
     assert db.wert("select count(*) from spieler where preis = 7.5") == 3
+    # Mit Haken: leere Felder nehmen Spieler aus dem Verkauf
+    leer = "\n".join([zeilen[0], zeilen[1]])
+    r = a.post("/admin/preise", data={"datei": (io.BytesIO(leer.encode()), "p.csv"), "aktion": "vorschau", "leere": "entfernen"})
+    assert "nicht kaufbar" in r.text and 'name="leere" value="entfernen"' in r.text
+    a.post("/admin/preise", data={"text": leer, "aktion": "uebernehmen", "leere": "entfernen"})
+    db.als_postgres()
+    assert db.wert("select count(*) from spieler where preis = 7.5") == 2
+    assert db.wert("select preis from spieler where sportmonks_id = %s", [int(zeilen[1].split(";")[0])]) is None
     m, _ = anmelden(app, lokal, "anna@test.ch")
     assert m.get("/admin/preise/vorlage.csv").status_code == 403
 
@@ -409,6 +417,22 @@ def test_import_idempotent_mit_vereinswechsel_abgang_und_ausfall(lokal, job_db, 
     importieren.schreiben(job_db, d)
     db.als_postgres()
     assert db.wert("select bis is not null from spieler_ausfall")
+
+
+def test_import_nimmt_verein_des_letzten_aufgebots(lokal, job_db, db, welt):
+    d, *_ = _stammdaten(welt, db)
+    s = d.spieler[0]
+    alt = s["verein_sm"]
+    neu = next(v["sportmonks_id"] for v in d.vereine if v["sportmonks_id"] != alt)
+    spiele = [z[0] for z in db.zeilen("select id from spiel order by anpfiff limit 2")]
+    for spiel_id, verein in zip(spiele, (neu, alt)):                 # zuerst neu, zuletzt wieder alt
+        db.conn.execute("insert into spieler_statistik (spiel_id, spieler_id, verein_id, minuten, stand) values (%s, %s, %s, 90, 'final')",
+                        [spiel_id, s["sportmonks_id"] - 1000, verein - 1000])
+    d.mehrfach = {s["sportmonks_id"]: {alt, neu}}
+    s["verein_sm"] = neu
+    importieren.schreiben(job_db, d)
+    db.als_postgres()
+    assert db.wert("select verein_id + 1000 from spieler where sportmonks_id = %s", [s["sportmonks_id"]]) == alt
 
 
 def test_leeres_kader_bricht_den_import_ab():

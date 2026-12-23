@@ -34,6 +34,12 @@ Nachgeprüft am 23.12.2026 an denselben 65 Spielen (2016 Einsätze) gegen die Ev
 - Tore, Assists, Minuten und Gegentore stimmen überall. Bei 4 Einsätzen weicht die Zahl der gelben Karten von den Events ab.
 - Manche Werte sind keine Zahlen (z. B. Objekte bei Zusatzfeldern) und werden ignoriert.
 
+## Spieler in mehreren Kadern
+
+Wechselt ein Spieler während der Saison innerhalb der Liga, führt Sportmonks ihn unter **einer** ID in beiden Kadern
+(`squads/seasons/.../teams/...`). Am 23.12.2026 waren das Konietzke, Ajeti und Von Moos. Der Import nimmt den neusten
+Kadereintrag (höchste `id`). Stand der Spieler dort schon im Aufgebot, gilt der Verein des letzten Aufgebots.
+
 ## Verletzungen und Sperren
 
 `include=sidelined.sideline` am Fixture (oder am Team/Spieler) liefert `category` (`injury`, `suspended`),

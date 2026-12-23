@@ -34,13 +34,13 @@ def datei_text(roh: bytes) -> str:
         return roh.decode("cp1252", errors="replace")
 
 
-def preise_lesen(text: str) -> tuple[list[tuple[int, float]], list[str], int]:
-    """(Preise, Fehler, Anzahl Zeilen ohne Preis) aus einer CSV mit Komma oder Semikolon.
+def preise_lesen(text: str) -> tuple[list[tuple[int, float]], list[str], list[int]]:
+    """(Preise, Fehler, Spieler mit leerem Preis) aus einer CSV mit Komma oder Semikolon.
 
     Mit Kopfzeile zählen die Spalten «sportmonks_id» und «Preis», weitere Spalten stören nicht.
-    Ohne Kopfzeile sind es die ersten beiden Spalten. Leere Preise werden übersprungen.
+    Ohne Kopfzeile sind es die ersten beiden Spalten. Leere Preise kommen separat zurück.
     """
-    zeilen, fehler, leer, gesehen = [], [], 0, set()
+    zeilen, fehler, leer, gesehen = [], [], [], set()
     dialekt = ";" if text.count(";") >= text.count(",") else ","
     sp_id, sp_preis = 0, 1
     for nr, z in enumerate(csv.reader(io.StringIO(text), delimiter=dialekt), start=1):
@@ -49,12 +49,12 @@ def preise_lesen(text: str) -> tuple[list[tuple[int, float]], list[str], int]:
         if nr == 1 and not z[0].strip().isdigit():
             kopf = [k.strip().lower() for k in z]
             if "sportmonks_id" not in kopf or "preis" not in kopf:
-                return [], ["Die Kopfzeile braucht die Spalten sportmonks_id und Preis."], 0
+                return [], ["Die Kopfzeile braucht die Spalten sportmonks_id und Preis."], []
             sp_id, sp_preis = kopf.index("sportmonks_id"), kopf.index("preis")
             continue
         try:
             if not z[sp_preis].strip():
-                leer += 1
+                leer.append(int(z[sp_id].strip()))
                 continue
             sm_id, preis = int(z[sp_id].strip()), float(z[sp_preis].strip().replace(",", "."))
         except (ValueError, IndexError):
@@ -102,19 +102,25 @@ def preise_vorlage():
 @daten.admin_noetig
 def preise():
     vorschau, fehler, hinweise, text = None, [], [], ""
+    entfernen = request.form.get("leere") == "entfernen"
     if request.method == "POST":
         datei = request.files.get("datei")
         text = datei_text(datei.read()) if datei and datei.filename else request.form.get("text", "")
         zeilen, fehler, leer = preise_lesen(text)
-        if leer:
-            hinweise.append(f"{leer} Zeilen ohne Preis werden übersprungen. Diese Spieler behalten ihren bisherigen Preis.")
-        bekannt = {s["sportmonks_id"]: s for s in _spieler_seiten("id,sportmonks_id,anzeigename,preis,verein(name)")} if zeilen else {}
+        if leer and entfernen:
+            hinweise.append(f"{len(leer)} Spieler ohne Preis sind danach nicht mehr kaufbar. Wer sie schon im Kader hat, behält sie.")
+        elif leer:
+            hinweise.append(f"{len(leer)} Zeilen ohne Preis werden übersprungen. Diese Spieler behalten ihren bisherigen Preis.")
+        bekannt = {s["sportmonks_id"]: s for s in _spieler_seiten("id,sportmonks_id,anzeigename,preis,verein(name)")} if zeilen or leer else {}
         if fremd := [str(i) for i, _ in zeilen if i not in bekannt]:
             hinweise.append(f"Noch nicht importiert und darum übersprungen: {', '.join(fremd)}.")
         vorschau = [{"id": s["id"], "name": s["anzeigename"], "verein": s["verein"]["name"], "alt": s["preis"], "neu": preis}
                     for sm_id, preis in zeilen if (s := bekannt.get(sm_id))]
+        if entfernen:
+            vorschau += [{"id": s["id"], "name": s["anzeigename"], "verein": s["verein"]["name"], "alt": s["preis"], "neu": None}
+                         for sm_id in leer if (s := bekannt.get(sm_id))]
         if request.form.get("aktion") == "uebernehmen" and not fehler:
-            pro_preis: dict[float, list[int]] = {}         # ein Aufruf pro Preis statt pro Spieler
+            pro_preis: dict[float | None, list[int]] = {}         # ein Aufruf pro Preis statt pro Spieler
             for v in vorschau:
                 pro_preis.setdefault(v["neu"], []).append(v["id"])
             for preis, ids in pro_preis.items():

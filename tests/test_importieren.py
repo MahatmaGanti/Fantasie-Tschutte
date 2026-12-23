@@ -59,3 +59,25 @@ def test_platzhalterpreis_stabil_und_im_rahmen():
             p = imp.platzhalterpreis(sm_id, pos)
             assert 4.0 <= p <= 10.0 and (p * 2).is_integer()
     assert imp.platzhalterpreis(42, "MF") == imp.platzhalterpreis(42, "MF")
+
+
+def test_verein_bei_mehreren_kadern():
+    beide = {1, 2}
+    assert imp.verein_nach_einsatz(beide, 2, [2, 2, 1]) == 2        # gewechselt und schon im Aufgebot
+    assert imp.verein_nach_einsatz(beide, 2, [1, 1]) == 2           # eben gewechselt, noch ohne Aufgebot
+    assert imp.verein_nach_einsatz(beide, 2, [1, 2, 1]) == 1        # Leihe beendet, wieder beim alten Verein
+    assert imp.verein_nach_einsatz(beide, 2, []) == 2
+
+
+def test_neuster_kadereintrag_gewinnt():
+    def eintrag(nr):
+        return {"id": nr, "player_id": 7, "position_id": 26, "player": {"id": 7, "display_name": "Max Muster", "position_id": 26}}
+
+    class Sm:
+        def aktuelle_saison(self): return {"id": 1, "name": "2026/2027"}
+        def vereine(self, _): return [{"id": 10, "name": "Alt"}, {"id": 20, "name": "Neu"}, {"id": 30, "name": "Dritter"}]
+        def kader(self, _, verein): return [eintrag({10: 100, 20: 300, 30: 200}[verein])]
+        def spielplan(self, _): return []
+        def ausfaelle(self, _): return []
+    d = imp.holen(Sm())
+    assert [(s["sportmonks_id"], s["verein_sm"]) for s in d.spieler] == [(7, 20)] and d.mehrfach == {7: {10, 20, 30}}
