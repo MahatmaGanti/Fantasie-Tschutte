@@ -22,6 +22,12 @@ Flask mit Jinja und HTMX, weil Python die einzige bekannte Sprache ist. Kein sep
 ## 2026-12-19 Plattform Web
 Nur Web-App, keine native Mobile-App im MVP.
 
+## 2026-12-20 Hosting auf Render
+Die Web-App läuft auf Render (Gratis-Plan zum Start). Der Gratis-Plan schläft nach Leerlauf ein, der erste Aufruf dauert dann länger; ab etwa 7 USD pro Monat läuft sie durchgehend. Alternative war Railway, dort gibt es nur ein einmaliges Startguthaben und danach Abrechnung nach Verbrauch. Konfiguration in `render.yaml`.
+
+## 2026-12-20 Zeit und Format zentral
+Zeitzone Europe/Zurich und die Formate (TT.MM.JJJJ) liegen in `fantasy/zeit.py`. Gespeichert wird in UTC.
+
 ## Vorlage
 ```
 ## JJJJ-MM-TT Titel

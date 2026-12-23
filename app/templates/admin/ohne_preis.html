@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pos %}
+{% block title %}Spieler ohne Preis · Admin{% endblock %}
+{% block content %}
+<div class="seitenkopf"><div><div class="label">Admin</div><h1 style="margin-top:.4rem">Spieler ohne Preis</h1>
+  <p>Neue Spieler aus dem Import sind erst kaufbar, wenn sie einen Preis haben.</p></div></div>
+<div class="tabelle-rahmen">
+  <table>
+    <thead><tr><th>Spieler</th><th>Pos</th><th>Verein</th><th>Erfasst</th><th class="r">Preis</th></tr></thead>
+    <tbody>
+    {% for s in spieler %}
+      <tr><td>{{ s.anzeigename }}</td><td>{{ pos(s.position) }}</td><td>{{ s.verein.name }}</td><td class="zahl">{{ s.erfasst_am | datum }}</td>
+        <td class="r"><form method="post" style="display:inline-flex; gap:.4rem"><input type="hidden" name="id" value="{{ s.id }}">
+          <input name="preis" inputmode="decimal" placeholder="z. B. 5.5" style="width:6rem" required><button class="knopf klein">Setzen</button></form></td></tr>
+    {% else %}
+      <tr><td colspan="5" class="leer">Alle aktiven Spieler haben einen Preis.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

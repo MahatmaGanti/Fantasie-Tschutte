@@ -1,0 +1,28 @@
+{% macro trikot(kuerzel, klasse="trikot") -%}
+{%- set c = farben(kuerzel) -%}
+<svg class="{{ klasse }}" viewBox="0 0 40 40" style="--c1:{{ c[0] }};--c2:{{ c[1] }}" aria-hidden="true">
+  <path class="aermel" d="M13 5 4 10l3.5 8 5-2.2V5z M27 5l9 5-3.5 8-5-2.2V5z"/>
+  <path class="koerper" d="M13 5c1.5 2.5 4 3.6 7 3.6S25.5 7.5 27 5l.5 0V35.5H12.5V5z"/>
+  <path class="rand" d="M13 5 4 10l3.5 8 5-2.2V35.5h15V15.8l5 2.2L36 10l-9-5c-1.5 2.5-4 3.6-7 3.6S14.5 7.5 13 5z"/>
+</svg>
+{%- endmacro %}
+
+{% macro pos(p) -%}<span class="pos pos-{{ p }}" title="{{ POSITION_NAME[p] }}">{{ p }}</span>{%- endmacro %}
+
+{% macro ausfall(typ, bis) -%}
+{% if typ == "verletzung" %}<span class="ausfall ausfall-verletzung" title="Verletzt{% if bis %} bis {{ bis | tag }}{% endif %}">✚ verletzt</span>
+{% elif typ == "sperre" %}<span class="ausfall ausfall-sperre" title="Gesperrt{% if bis %} bis {{ bis | tag }}{% endif %}">▮ gesperrt</span>{% endif %}
+{%- endmacro %}
+
+{% macro gegner(s) -%}
+{% if s.gegner_kuerzel %}{{ s.gegner_kuerzel }} <span class="muted">({{ "H" if s.heim else "A" }})</span>{% else %}<span class="muted">–</span>{% endif %}
+{%- endmacro %}
+
+{% macro countdown(deadline, klein=false) -%}
+<div class="countdown {{ 'klein' if klein }}" data-deadline="{{ deadline }}" title="Deadline {{ deadline | datum }}">
+  <div class="karte"><b data-t="d">–</b><span>Tage</span></div>
+  <div class="karte"><b data-t="h">–</b><span>Std</span></div>
+  <div class="karte"><b data-t="m">–</b><span>Min</span></div>
+  <div class="karte"><b data-t="s">–</b><span>Sek</span></div>
+</div>
+{%- endmacro %}

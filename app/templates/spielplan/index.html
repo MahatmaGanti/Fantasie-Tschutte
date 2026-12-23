@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import trikot %}
+{% block title %}Spielplan Runde {{ runde.nummer }} · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="seitenkopf">
+  <div>
+    <div class="label">Spielplan · Zeiten in Schweizer Zeit</div>
+    <h1 style="margin-top:.4rem">Runde {{ runde.nummer }}</h1>
+    <p>Deadline {{ runde.deadline | zeit }}</p>
+  </div>
+</div>
+
+<nav class="runden" aria-label="Runden">
+  {% for r in runden %}<a href="{{ url_for('spielplan.index', nr=r.nummer) }}" class="{{ 'aktiv' if r.nummer == runde.nummer }}">{{ r.nummer }}</a>{% endfor %}
+</nav>
+
+<div class="spiele">
+  {% for s in spiele %}
+    <div class="karte spiel">
+      <div class="team heim">{{ s.heim.name }} {{ trikot(s.heim.kuerzel) }}</div>
+      <div class="mitte">
+        {% if s.status in ("beendet", "live") %}
+          <div class="resultat">{{ s.tore_heim }}:{{ s.tore_gast }}</div>
+          {% if s.status == "live" %}<span class="status-pill live">live</span>{% else %}<div class="anpfiff">{{ s.anpfiff | zeit }}</div>{% endif %}
+        {% elif s.status in ("verschoben", "abgesagt") %}
+          <span class="status-pill verschoben">{{ s.status }}</span>
+        {% else %}
+          <div class="resultat" style="font-size:1rem">{{ s.anpfiff | zeit("%H:%M") }}</div>
+          <div class="anpfiff">{{ s.anpfiff | zeit("%d.%m.") }}</div>
+        {% endif %}
+      </div>
+      <div class="team">{{ trikot(s.gast.kuerzel) }} {{ s.gast.name }}</div>
+    </div>
+  {% else %}
+    <div class="karte leer">Für diese Runde sind noch keine Spiele angesetzt.</div>
+  {% endfor %}
+</div>
+{% endblock %}

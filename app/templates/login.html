@@ -1,21 +1,28 @@
 {% extends "base.html" %}
 
 {% block content %}
+<div class="formular karte">
   {% if mode == "signup" %}
-    <h1>Registrieren</h1>
+    <div class="label">Neu hier</div>
+    <h2 style="margin:.4rem 0 1.25rem">Konto erstellen</h2>
     <form method="post" action="{{ url_for('auth.signup') }}">
   {% else %}
-    <h1>Login</h1>
-    <form method="post" action="{{ url_for('auth.login') }}">
+    <div class="label">Willkommen zurück</div>
+    <h2 style="margin:.4rem 0 1.25rem">Einloggen</h2>
+    <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
   {% endif %}
-    <label>E-Mail <input type="email" name="email" required autocomplete="email"></label>
-    <label>Passwort <input type="password" name="password" required minlength="6"
+    <label class="feld"><span>E-Mail</span><input type="email" name="email" required autocomplete="email"></label>
+    <label class="feld"><span>Passwort</span><input type="password" name="password" required minlength="{{ 8 if mode == 'signup' else 6 }}"
       autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}"></label>
-    <button>{{ "Konto erstellen" if mode == "signup" else "Einloggen" }}</button>
+    <button class="knopf primaer" style="width:100%">{{ "Konto erstellen" if mode == "signup" else "Einloggen" }}</button>
   </form>
+  <p class="muted" style="margin:1.25rem 0 0; font-size:.88rem; text-align:center">
   {% if mode == "signup" %}
-    <p><a href="{{ url_for('auth.login') }}">Schon ein Konto? Einloggen</a></p>
+    Schon ein Konto? <a class="akzent" href="{{ url_for('auth.login') }}">Einloggen</a>
   {% else %}
-    <p><a href="{{ url_for('auth.signup') }}">Noch kein Konto? Registrieren</a></p>
+    Noch kein Konto? <a class="akzent" href="{{ url_for('auth.signup') }}">Registrieren</a><br>
+    <a class="muted" href="{{ url_for('auth.passwort_vergessen') }}">Passwort vergessen?</a>
   {% endif %}
+  </p>
+</div>
 {% endblock %}

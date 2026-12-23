@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Passwort · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="formular karte">
+  {% if mode == "vergessen" %}
+    <div class="label">Passwort vergessen</div>
+    <h2 style="margin:.4rem 0 .5rem">Link zum Zurücksetzen</h2>
+    <p class="muted" style="margin:0 0 1.25rem; font-size:.9rem">Wir schicken dir eine E-Mail mit einem Link. Öffne ihn im selben Browser.</p>
+    <form method="post">
+      <label class="feld"><span>E-Mail</span><input type="email" name="email" required autocomplete="email" value="{{ user.email if user else '' }}"></label>
+      <button class="knopf primaer" style="width:100%">Link senden</button>
+    </form>
+  {% else %}
+    <div class="label">Neues Passwort</div>
+    <h2 style="margin:.4rem 0 1.25rem">Passwort festlegen</h2>
+    <form method="post">
+      <label class="feld"><span>Neues Passwort</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+      <label class="feld"><span>Nochmals</span><input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+      <button class="knopf primaer" style="width:100%">Speichern</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

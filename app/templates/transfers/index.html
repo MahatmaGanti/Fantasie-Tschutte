@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Transfers · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="seitenkopf">
+  <div>
+    <div class="label">{{ team.name }}{% if runde %} · Deadline Runde {{ runde.nummer }}: {{ runde.deadline | zeit }}{% endif %}</div>
+    <h1 style="margin-top:.4rem">{{ "Kader erstellen" if erster_kader else "Transfers" }}</h1>
+    <p>{% if erster_kader %}Wähle 15 Spieler: 2 TH, 5 VE, 5 MF, 3 ST, höchstens 3 pro Verein, total bis 100 Mio.{% else %}Tippe einen Spieler auf dem Feld an, um ihn zu ersetzen. Ein Verkauf bringt seinen Kaufpreis zurück.{% endif %}
+    {% if info %}<br><span class="zahl">{{ info.gratis_transfers }}</span> Gratis-Transfers, bisher <span class="zahl">{{ info.transfers_total or 0 }}</span> in dieser Runde{% if info.transfer_abzug %}, Abzug <span class="zahl">−{{ info.transfer_abzug }}</span> Punkte{% endif %}.{% endif %}</p>
+  </div>
+  <div class="aktionen">
+    <span class="grund" id="grund" aria-live="polite"></span>
+    <button class="knopf" id="zuruecksetzen" type="button">Zurücksetzen</button>
+    <button class="knopf akzent" id="speichern" type="button" disabled>Kader speichern</button>
+  </div>
+</div>
+
+<div class="transfer-layout">
+  <section>
+    <div class="statusleiste">
+      <div class="karte kennzahl"><div class="label">Restbudget</div><div class="wert" id="restbudget">100.0</div><div class="balken"><div id="budgetbalken" style="width:0"></div></div></div>
+      <div class="karte kennzahl"><div class="label">Spieler</div><div class="wert" id="anzahl">0/15</div><div class="balken"><div id="anzahlbalken" style="width:0"></div></div></div>
+      <div class="karte kennzahl"><div class="label">Kaderwert</div><div class="wert" id="kaderwert">0.0</div></div>
+    </div>
+    <div class="spielfeld" id="spielfeld">
+      <div class="strafraum oben"></div><div class="strafraum unten"></div>
+      {% for p in ["TH", "VE", "MF", "ST"] %}
+        <div class="reihe" data-reihe="{{ p }}"></div>
+      {% endfor %}
+    </div>
+    <div class="meldungen" id="meldungen"></div>
+  </section>
+
+  <section>
+    {% set modus = "auswahl" %}
+    {% include "spieler/_filter.html" %}
+    <div id="tabelle" class="tabelle-rahmen auswahl-liste">{% include "spieler/_tabelle.html" %}</div>
+  </section>
+</div>
+
+<template id="trikot-vorlage">
+  <svg class="trikot" viewBox="0 0 40 40" aria-hidden="true">
+    <path class="aermel" d="M13 5 4 10l3.5 8 5-2.2V5z M27 5l9 5-3.5 8-5-2.2V5z"/>
+    <path class="koerper" d="M13 5c1.5 2.5 4 3.6 7 3.6S25.5 7.5 27 5l.5 0V35.5H12.5V5z"/>
+    <path class="rand" d="M13 5 4 10l3.5 8 5-2.2V35.5h15V15.8l5 2.2L36 10l-9-5c-1.5 2.5-4 3.6-7 3.6S14.5 7.5 13 5z"/>
+  </svg>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script id="kader-daten" type="application/json">{{ kader | tojson }}</script>
+<script>window.SPEICHERN_URL = "{{ url_for('transfers.bestaetigen') }}"; window.TEAM_URL = "{{ url_for('team.index') }}";</script>
+<script src="{{ url_for('static', filename='spielfeld.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import countdown %}
+{% block title %}{{ team.name }} · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="seitenkopf">
+  <div>
+    <div class="label">{% if runde %}Runde {{ runde.nummer }} · Deadline {{ runde.deadline | zeit }}{% else %}Keine offene Runde{% endif %}</div>
+    <h1 style="margin-top:.4rem">{{ team.name }}</h1>
+    <p>Formation <span id="formation" class="zahl">–</span> · Kaderwert {{ kaderwert|mio }} Mio. · Restbudget {{ (BUDGET - kaderwert)|mio }} Mio.</p>
+  </div>
+  {% if runde %}{{ countdown(runde.deadline, klein=true) }}{% endif %}
+</div>
+
+<div class="team-layout">
+  <section>
+    <div class="spielfeld" id="spielfeld">
+      <div class="strafraum oben"></div><div class="strafraum unten"></div>
+      {% for p in ["TH", "VE", "MF", "ST"] %}<div class="reihe" data-reihe="{{ p }}"></div>{% endfor %}
+    </div>
+    <div class="bank" id="bank"><span class="label">Bank</span></div>
+  </section>
+
+  <aside>
+    {% if bearbeitbar %}
+    <div class="karte">
+      <div class="label">Aufstellung</div>
+      <p style="margin:.5rem 0 1rem">Tippe zwei Spieler an, um sie zu tauschen. Ein ausgewählter Spieler kann Captain oder Vize werden. Die Bank gilt in dieser Reihenfolge.</p>
+      <div class="auswahl-aktionen" id="auswahl" hidden>
+        <span id="auswahl-name" class="muted"></span>
+        <button class="knopf klein" type="button" id="als-captain">Captain</button>
+        <button class="knopf klein" type="button" id="als-vize">Vize</button>
+      </div>
+      <div class="meldungen" id="meldungen"></div>
+      <div class="aktionen" style="justify-content:flex-start">
+        <button class="knopf akzent" type="button" id="speichern" disabled>Aufstellung speichern</button>
+        <button class="knopf" type="button" id="zuruecksetzen">Zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="karte" style="margin-top:1rem">
+      <div class="label">Chips · Saisonhälfte {{ runde.chip_haelfte }}</div>
+      <div class="chips">
+        {% for key, name in chips.items() %}
+          {% set ist_aktiv = aktiver_chip and aktiver_chip.chip == key %}
+          <div class="chip-karte {{ 'aktiv' if ist_aktiv }} {{ 'weg' if not frei[key] and not ist_aktiv }}">
+            <b>{{ name }}</b>
+            {% if ist_aktiv %}
+              <form method="post" action="{{ url_for('team.chip_entfernen') }}"><button class="knopf klein">Zurücknehmen</button></form>
+            {% elif not frei[key] %}
+              <span class="muted">eingesetzt</span>
+            {% elif aktiver_chip %}
+              <span class="muted">1 Chip pro Runde</span>
+            {% else %}
+              <form method="post" action="{{ url_for('team.chip_setzen') }}"
+                    onsubmit="return confirm('{{ name }} für Runde {{ runde.nummer }} aktivieren?')">
+                <input type="hidden" name="chip" value="{{ key }}"><button class="knopf klein">Aktivieren</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="karte"><div class="label">Gesperrt</div><p style="margin-top:.5rem">Die Deadline ist vorbei. Änderungen sind wieder möglich, sobald die nächste Runde angesetzt ist.</p></div>
+    {% endif %}
+  </aside>
+</div>
+
+<template id="trikot-vorlage">
+  <svg class="trikot" viewBox="0 0 40 40" aria-hidden="true">
+    <path class="aermel" d="M13 5 4 10l3.5 8 5-2.2V5z M27 5l9 5-3.5 8-5-2.2V5z"/>
+    <path class="koerper" d="M13 5c1.5 2.5 4 3.6 7 3.6S25.5 7.5 27 5l.5 0V35.5H12.5V5z"/>
+    <path class="rand" d="M13 5 4 10l3.5 8 5-2.2V35.5h15V15.8l5 2.2L36 10l-9-5c-1.5 2.5-4 3.6-7 3.6S14.5 7.5 13 5z"/>
+  </svg>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script id="team-daten" type="application/json">{{ karten | tojson }}</script>
+<script>window.AUFSTELLUNG_URL = "{{ url_for('team.aufstellung') }}"; window.BEARBEITBAR = {{ bearbeitbar | tojson }};</script>
+<script src="{{ url_for('static', filename='team.js') }}"></script>
+<script src="{{ url_for('static', filename='countdown.js') }}"></script>
+{% endblock %}

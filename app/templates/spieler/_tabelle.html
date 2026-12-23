@@ -1,0 +1,37 @@
+{% from "_macros.html" import trikot, pos, ausfall, gegner %}
+{% if spieler %}
+<table>
+  <thead><tr>
+    <th>Spieler</th><th>Pos</th>{% if modus != "auswahl" %}<th>Gegner</th>{% endif %}<th class="r">Punkte</th><th class="r">Preis</th>
+    {% if modus == "auswahl" %}<th></th>{% endif %}
+  </tr></thead>
+  <tbody>
+  {% for s in spieler %}
+    {% set c = farben(s.verein_kuerzel) %}
+    <tr {% if modus == "auswahl" %}data-spieler='{{ {"id": s.id, "name": s.anzeigename, "pos": s.position, "preis": s.preis|float,
+         "verein": s.verein_id, "kuerzel": s.verein_kuerzel, "c1": c[0], "c2": c[1],
+         "gegner": (s.gegner_kuerzel ~ (" (H)" if s.heim else " (A)")) if s.gegner_kuerzel else ""} | tojson }}'{% endif %}>
+      <td>
+        <div class="spielername">
+          {{ trikot(s.verein_kuerzel) }}
+          {% if modus == "auswahl" %}
+          <div><b>{{ s.anzeigename }}{% if s.ausfall %} <span class="ausfall ausfall-{{ s.ausfall }}" title="{{ s.ausfall }}">{{ "✚" if s.ausfall == "verletzung" else "▮" }}</span>{% endif %}</b>
+            <small>{{ s.verein_kuerzel }}{% if s.gegner_kuerzel %} · gegen {{ s.gegner_kuerzel }} ({{ "H" if s.heim else "A" }}){% endif %}</small></div>
+          {% else %}
+          <div><b>{{ s.anzeigename }}</b><small>{{ s.verein }}</small></div>
+          {{ ausfall(s.ausfall, s.ausfall_bis) }}
+          {% endif %}
+        </div>
+      </td>
+      <td>{{ pos(s.position) }}</td>
+      {% if modus != "auswahl" %}<td>{{ gegner(s) }}</td>{% endif %}
+      <td class="r zahl">{{ s.saisonpunkte }}</td>
+      <td class="r zahl">{{ s.preis|mio }}</td>
+      {% if modus == "auswahl" %}<td class="r"><span class="plus">+</span></td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="leer">Keine Spieler gefunden. Lockere die Filter.</div>
+{% endif %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Konto · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="formular karte">
+  <div class="label">Konto</div>
+  <h2 style="margin:.4rem 0 .4rem">{{ user.email }}</h2>
+  {% if team %}
+  <form method="post" style="margin-top:1.25rem">
+    <label class="feld"><span>Teamname (3 bis 30 Zeichen)</span>
+      <input name="name" required minlength="3" maxlength="30" value="{{ team.name }}"></label>
+    <button class="knopf primaer" style="width:100%">Teamname speichern</button>
+  </form>
+  {% else %}
+  <p class="muted">Du hast noch kein Team. <a class="akzent" href="{{ url_for('team.erstellen') }}">Team erstellen</a></p>
+  {% endif %}
+  <p class="muted" style="margin:1.5rem 0 0; font-size:.88rem">Passwort vergessen oder ändern? <a class="akzent" href="{{ url_for('auth.passwort_vergessen') }}">Reset-Mail anfordern</a></p>
+</div>
+{% endblock %}
