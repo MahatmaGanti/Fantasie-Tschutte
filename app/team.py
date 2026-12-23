@@ -45,7 +45,8 @@ def _karte(e: dict) -> dict:
     gegner = f'{s["gegner_kuerzel"]} ({"H" if s.get("heim") else "A"})' if s.get("gegner_kuerzel") else "–"
     return {"id": s["id"], "name": s["anzeigename"], "pos": s["position"], "c1": c1, "c2": c2,
             "gegner": gegner, "ausfall": s.get("ausfall"), "platz": e["platz"],
-            "captain": e["ist_captain"], "vize": e["ist_vize"], "punkte": e.get("punkte")}
+            "captain": e["ist_captain"], "vize": e["ist_vize"], "preis": float(e["kaufpreis"]),
+            "saisonpunkte": s["saisonpunkte"]}
 
 
 @bp.route("/")
@@ -56,8 +57,20 @@ def index():
     if not team:
         return redirect(url_for("team.erstellen"))
     runde = daten.naechste_runde()
+    gesperrt = daten.gesperrte_runden()
+    letzte = gesperrt[-1] if gesperrt else None
+    if letzte:
+        # Hat das Team in der letzten Runde mitgespielt?
+        dabei = get_supabase().table("team_runde").select("punkte").eq("team_id", user.id) \
+            .eq("spielrunde_id", letzte["id"]).execute().data
+        letzte = letzte if dabei else None
+    if letzte and daten.runde_laeuft(letzte) and request.args.get("ansicht") != "aufstellung":
+        # Während der Runde zeigt «Mein Team» zuerst die laufenden Punkte (UI-15)
+        return redirect(url_for("punkte.eigene", nr=letzte["nummer"]))
     eintraege, rid = daten.kader(user.id, runde and runde["id"])
     if not eintraege:
+        if not runde:
+            return render_template("team/keine_runde.html", team=team)
         return redirect(url_for("transfers.index"))
     db = get_supabase()
     try:
@@ -69,7 +82,8 @@ def index():
     wert = sum(float(e["kaufpreis"]) for e in eintraege)
     return render_template("team/index.html", team=team, runde=runde, karten=[_karte(e) for e in eintraege],
                            kaderwert=wert, chips=regeln.CHIPS, frei=frei, aktiver_chip=aktiv,
-                           bearbeitbar=runde is not None)
+                           erste_runde=bool(runde) and team["erste_runde_id"] in (None, runde["id"]),
+                           bearbeitbar=runde is not None, letzte=letzte)
 
 
 @bp.post("/aufstellung")
@@ -105,14 +119,14 @@ def chip_setzen():
     chip = request.form.get("chip")
     if not runde or chip not in regeln.CHIPS:
         flash("Dieser Chip kann jetzt nicht aktiviert werden.", "error")
-        return redirect(url_for("team.index"))
+        return redirect(url_for("team.index", ansicht="aufstellung"))
     try:
         get_supabase().rpc("chip_setzen", {"p_runde": runde["id"], "p_chip": chip}).execute()
     except APIError as e:
         flash(e.message, "error")
     else:
         flash(f"{regeln.CHIPS[chip]} ist für Runde {runde['nummer']} aktiv. Bis zur Deadline kannst du ihn zurücknehmen.", "info")
-    return redirect(url_for("team.index"))
+    return redirect(url_for("team.index", ansicht="aufstellung"))
 
 
 @bp.post("/chip/entfernen")
@@ -126,4 +140,4 @@ def chip_entfernen():
             flash(e.message, "error")
         else:
             flash("Chip zurückgenommen.", "info")
-    return redirect(url_for("team.index"))
+    return redirect(url_for("team.index", ansicht="aufstellung"))

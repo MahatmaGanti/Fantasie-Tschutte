@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Impressum · Fantasie Tschutte{% endblock %}
+{% block content %}
+<article class="text">
+  <div class="label">Rechtliches</div>
+  <h1>Impressum</h1>
+  <h2>Betreiber</h2>
+  {% include "info/_betreiber.html" %}
+  <h2>Kein offizielles Angebot</h2>
+  <p>Fantasie Tschutte ist ein privates Projekt. Es gehört nicht zur Swiss Football League und nicht zu ihren Vereinen. Liga- und Vereinsnamen dienen nur dazu, die Spiele zu beschreiben.</p>
+  <h2>Kein Geldspiel</h2>
+  <p>Mitspielen ist gratis. Es gibt keine Einsätze und keine Gewinne.</p>
+  <h2>Quellen</h2>
+  <p>Spielplan, Kader und Statistiken stammen von <a class="akzent" href="https://www.sportmonks.com" rel="noopener">Sportmonks</a>. Für Fehler in den Daten übernehmen wir keine Gewähr.</p>
+</article>
+{% endblock %}

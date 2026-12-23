@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import countdown, punktestand, trikot, spielstand, ausfall %}
+{% block title %}{{ team.name }} · Fantasie Tschutte{% endblock %}
+
+{% block content %}
+<div class="seitenkopf">
+  <div>
+    <div class="label">{% if runde %}Runde {{ runde.nummer }} · Deadline {{ runde.deadline | zeit }}{% else %}Keine offene Runde{% endif %}</div>
+    <h1 style="margin-top:.4rem">{{ team.name }}</h1>
+  </div>
+  {% if runde %}{{ countdown(runde.deadline, klein=true) }}{% endif %}
+</div>
+
+<div class="zahlen">
+  <a class="karte kennzahl" href="{{ url_for('punkte.eigene') }}">
+    <div class="label">{% if letzte %}Runde {{ letzte.nummer }}{% else %}Letzte Runde{% endif %}</div>
+    <div class="wert gross">{{ punktestand(rang.punkte_letzte_runde if rang else none) }}</div>
+    <small>{% if rang and letzte.status != "final" %}Punkte, provisorisch{% elif rang %}Punkte{% else %}ab deiner ersten Deadline{% endif %}</small>
+  </a>
+  <a class="karte kennzahl" href="{{ url_for('ranglisten.index') }}">
+    <div class="label">Total</div>
+    <div class="wert gross">{{ punktestand(rang.gesamtpunkte if rang else none) }}</div>
+    <small>Punkte in der Saison</small>
+  </a>
+  <a class="karte kennzahl" href="{{ url_for('ranglisten.index') }}">
+    <div class="label">Rang</div>
+    <div class="wert gross">{{ rang.rang if rang else "–" }}</div>
+    <small>{% if rang %}von {{ rang.anzahl }} {{ "Team" if rang.anzahl == 1 else "Teams" }}{% else %}noch kein Rang{% endif %}</small>
+  </a>
+</div>
+
+{% if runde %}
+<div class="aktionen links">
+  <a class="knopf akzent" href="{{ url_for('team.index', ansicht='aufstellung') }}">Aufstellung Runde {{ runde.nummer }}</a>
+  <a class="knopf" href="{{ url_for('transfers.index') }}">Transfers</a>
+</div>
+{% if ausfaelle %}
+<div class="karte hinweis">
+  <div class="label">Ausfälle in deinem Kader</div>
+  <ul class="ausfaelle">{% for s in ausfaelle %}<li><a href="{{ url_for('spieler.detail', spieler_id=s.id) }}" data-popup="{{ url_for('spieler.detail', spieler_id=s.id) }}">{{ s.anzeigename }}</a> {{ ausfall(s.ausfall, s.ausfall_bis) }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<h2 class="abschnitt">Spiele in Runde {{ runde.nummer }}</h2>
+<div class="spiele">
+  {% for s in spiele %}
+  <div class="karte spiel">
+    <div class="team heim">{{ s.heim.name }} {{ trikot(s.heim.kuerzel) }}</div>
+    <div class="mitte">{{ spielstand(s) }}</div>
+    <div class="team">{{ trikot(s.gast.kuerzel) }} {{ s.gast.name }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ statisch('countdown.js') }}"></script>{% endblock %}

@@ -1,0 +1,26 @@
+{% from "_macros.html" import trikot, pos, ausfall, punktestand %}
+<div class="spielerkopf">
+  {{ trikot(s.verein_kuerzel) }}
+  <div>
+    <h2>{{ s.anzeigename }}</h2>
+    <p class="muted">{{ s.verein }} · {{ POSITION_NAME[s.position] }}</p>
+    {{ ausfall(s.ausfall, s.ausfall_bis) }}
+  </div>
+</div>
+<dl class="fakten">
+  <div><dt>Preis</dt><dd class="zahl">{% if s.preis is none %}offen{% else %}{{ s.preis|mio }} Mio.{% endif %}</dd></div>
+  <div><dt>Saison</dt><dd class="zahl">{{ punktestand(s.saisonpunkte) }} P.</dd></div>
+</dl>
+<h3>Nächste Gegner</h3>
+{% if gegner %}
+<ul class="gegner">{% for g in gegner %}<li><b>{{ g.gegner.kuerzel }} ({{ "H" if g.heimspiel else "A" }})</b><small>{{ g.anpfiff | zeit("%d.%m.") }}</small></li>{% endfor %}</ul>
+{% else %}<p class="muted">Noch keine weiteren Spiele angesetzt.</p>{% endif %}
+<h3>Punkte pro Runde</h3>
+{% if runden %}
+<div class="rundenliste" tabindex="0">
+<table>
+  <thead><tr><th>Runde</th><th>Gegner</th><th class="r">Min.</th><th class="r">Punkte</th></tr></thead>
+  <tbody>{% for r in runden %}<tr><td class="zahl">{{ r.nummer }}</td><td>{{ r.gegner }} ({{ "H" if r.heim else "A" }})</td><td class="r zahl">{{ r.minuten if r.minuten is not none else "…" }}</td><td class="r zahl"><b>{{ punktestand(r.punkte) }}</b></td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p class="muted">Noch keine Punkte in dieser Saison.</p>{% endif %}

@@ -7,21 +7,22 @@
     <div class="label">Alle Manager</div>
     <h1 style="margin-top:.4rem">Rangliste</h1>
     <p>Bei Punktgleichheit liegt vorne, wer den tieferen Kaderwert hat, danach wer den jüngeren Altersschnitt hat.</p>
+    {% if letzte and letzte.status != "final" %}<p><span class="status-pill verschoben">provisorisch</span> Die Punkte von Runde {{ letzte.nummer }} können sich noch ändern.</p>{% endif %}
   </div>
 </div>
 <div class="tabelle-rahmen">
   {% if zeilen %}
   <table>
-    <thead><tr><th class="r" style="width:4rem">Rang</th><th>Team</th><th class="r">Letzte Runde</th><th class="r">Total</th><th class="r">Kaderwert</th><th class="r">Ø Alter</th></tr></thead>
+    <thead><tr><th class="r" style="width:4rem">Rang</th><th>Team</th><th class="r">{% if letzte %}Runde {{ letzte.nummer }}{% else %}Letzte Runde{% endif %}</th><th class="r">Total</th><th class="r breit">Kaderwert</th><th class="r breit">Ø Alter</th></tr></thead>
     <tbody>
     {% for z in zeilen %}
       <tr class="{{ 'eigenes' if z.team_id == eigene_id }}">
         <td class="r zahl">{{ z.rang }}</td>
-        <td><b>{{ z.teamname }}</b>{% if z.team_id == eigene_id %} <span class="pille">Du</span>{% endif %}</td>
+        <td><a href="{{ url_for('punkte.manager', team_id=z.team_id) }}"><b>{{ z.teamname }}</b></a>{% if z.team_id == eigene_id %} <span class="pille">Du</span>{% endif %}</td>
         <td class="r zahl">{{ z.punkte_letzte_runde if z.punkte_letzte_runde is not none else "–" }}</td>
         <td class="r zahl"><b>{{ z.gesamtpunkte }}</b></td>
-        <td class="r zahl">{{ z.kaderwert|mio }}</td>
-        <td class="r zahl">{{ z.altersschnitt if z.altersschnitt is not none else "–" }}</td>
+        <td class="r zahl breit">{{ z.kaderwert|mio }}</td>
+        <td class="r zahl breit">{{ z.altersschnitt if z.altersschnitt is not none else "–" }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -30,4 +31,10 @@
   <div class="leer">Die Rangliste startet nach der ersten Deadline. Dann erscheinen alle Teams mit Kader.</div>
   {% endif %}
 </div>
+{% if seite > 1 or weitere %}
+<div class="aktionen" style="margin-top:1rem">
+  {% if seite > 1 %}<a class="knopf klein" href="{{ url_for('ranglisten.index', seite=seite - 1) }}">Zurück</a>{% endif %}
+  {% if weitere %}<a class="knopf klein" href="{{ url_for('ranglisten.index', seite=seite + 1) }}">Weiter</a>{% endif %}
+</div>
+{% endif %}
 {% endblock %}

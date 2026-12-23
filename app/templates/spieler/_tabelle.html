@@ -2,32 +2,32 @@
 {% if spieler %}
 <table>
   <thead><tr>
-    <th>Spieler</th><th>Pos</th>{% if modus != "auswahl" %}<th>Gegner</th>{% endif %}<th class="r">Punkte</th><th class="r">Preis</th>
-    {% if modus == "auswahl" %}<th></th>{% endif %}
+    <th>Spieler</th><th class="posspalte">Pos</th>{% if modus != "auswahl" %}<th class="breit">Gegner</th>{% endif %}<th class="r"><abbr title="Saisonpunkte">Pkt.</abbr></th><th class="r">Preis</th>
+    {% if modus == "auswahl" %}<th><span class="nur-vorlesen">Aktion</span></th>{% endif %}
   </tr></thead>
   <tbody>
   {% for s in spieler %}
     {% set c = farben(s.verein_kuerzel) %}
     <tr {% if modus == "auswahl" %}data-spieler='{{ {"id": s.id, "name": s.anzeigename, "pos": s.position, "preis": s.preis|float,
-         "verein": s.verein_id, "kuerzel": s.verein_kuerzel, "c1": c[0], "c2": c[1],
+         "verein": s.verein_id, "kuerzel": s.verein_kuerzel, "ausfall": s.ausfall, "c1": c[0], "c2": c[1],
          "gegner": (s.gegner_kuerzel ~ (" (H)" if s.heim else " (A)")) if s.gegner_kuerzel else ""} | tojson }}'{% endif %}>
       <td>
         <div class="spielername">
           {{ trikot(s.verein_kuerzel) }}
           {% if modus == "auswahl" %}
           <div><b>{{ s.anzeigename }}{% if s.ausfall %} <span class="ausfall ausfall-{{ s.ausfall }}" title="{{ s.ausfall }}">{{ "✚" if s.ausfall == "verletzung" else "▮" }}</span>{% endif %}</b>
-            <small>{{ s.verein_kuerzel }}{% if s.gegner_kuerzel %} · gegen {{ s.gegner_kuerzel }} ({{ "H" if s.heim else "A" }}){% endif %}</small></div>
+            <small><span class="posklein">{{ s.position }} · </span>{{ s.verein_kuerzel }}{% if s.gegner_kuerzel %} · <span class="gegen">gegen </span>{{ s.gegner_kuerzel }} ({{ "H" if s.heim else "A" }}){% endif %}</small></div>
           {% else %}
-          <div><b>{{ s.anzeigename }}</b><small>{{ s.verein }}</small></div>
+          <div><b><a href="{{ url_for('spieler.detail', spieler_id=s.id) }}" data-popup="{{ url_for('spieler.detail', spieler_id=s.id) }}">{{ s.anzeigename }}</a></b><small><span class="posklein">{{ s.position }} · </span>{{ s.verein }}</small></div>
           {{ ausfall(s.ausfall, s.ausfall_bis) }}
           {% endif %}
         </div>
       </td>
-      <td>{{ pos(s.position) }}</td>
-      {% if modus != "auswahl" %}<td>{{ gegner(s) }}</td>{% endif %}
+      <td class="posspalte">{{ pos(s.position) }}</td>
+      {% if modus != "auswahl" %}<td class="breit">{{ gegner(s) }}</td>{% endif %}
       <td class="r zahl">{{ s.saisonpunkte }}</td>
       <td class="r zahl">{{ s.preis|mio }}</td>
-      {% if modus == "auswahl" %}<td class="r"><span class="plus">+</span></td>{% endif %}
+      {% if modus == "auswahl" %}<td class="r nowrap"><button type="button" class="infoknopf" data-popup="{{ url_for('spieler.detail', spieler_id=s.id) }}" aria-label="Infos zu {{ s.anzeigename }}">i</button><button type="button" class="plus" aria-label="{{ s.anzeigename }} wählen">+</button></td>{% endif %}
     </tr>
   {% endfor %}
   </tbody>

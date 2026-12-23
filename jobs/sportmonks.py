@@ -12,7 +12,7 @@ import hashlib
 import json
 import os
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
@@ -22,6 +22,13 @@ CACHE = ROOT / ".cache" / "sportmonks"
 BASE = "https://api.sportmonks.com/v3/"
 
 LIGA_SUPER_LEAGUE = 591
+
+# Alles, was es für die Punkte einer Runde braucht (docs/sportmonks.md)
+STATISTIK_INCLUDE = "participants;scores;lineups.details.type"
+
+
+VERSUCHE = 4
+PAUSE_SEKUNDEN = 5
 
 
 class SportmonksFehler(RuntimeError):
@@ -68,14 +75,23 @@ class Sportmonks:
             raise SportmonksFehler("SPORTMONKS_API_TOKEN fehlt")
         if self._http is None:
             self._http = httpx.Client(base_url=BASE, headers={"Authorization": self.token}, timeout=60)
-        for versuch in range(4):
-            r = self._http.get(pfad, params=params)
+        # Netzfehler, 429 und 5xx sind meist vorübergehend: mit wachsender Pause wiederholen (DAT-05)
+        for versuch in range(VERSUCHE):
+            letzter = versuch == VERSUCHE - 1
             self.calls += 1
-            if r.status_code == 429 or r.status_code >= 500:
-                time.sleep(2 ** versuch * 5)
-                continue
-            break
-        body = r.json()
+            try:
+                r = self._http.get(pfad, params=params)
+            except httpx.TransportError as e:
+                if letzter:
+                    raise SportmonksFehler(f"Sportmonks nicht erreichbar ({type(e).__name__}): {pfad}") from e
+            else:
+                if letzter or not (r.status_code == 429 or r.status_code >= 500):
+                    break
+            time.sleep(PAUSE_SEKUNDEN * 2 ** versuch)
+        try:
+            body = r.json()
+        except ValueError as e:
+            raise SportmonksFehler(f"HTTP {r.status_code} {pfad}: Antwort ist kein JSON") from e
         if r.status_code != 200:
             # Fehler nicht cachen
             raise SportmonksFehler(f"HTTP {r.status_code} {pfad}: {json.dumps(body)[:300]}")
@@ -115,3 +131,8 @@ class Sportmonks:
 
     def ausfaelle(self, verein_id: int) -> list:
         return self.get(f"football/teams/{verein_id}", {"include": "sidelined.type"})["data"].get("sidelined") or []
+
+    def spiele_mit_statistik(self, von: date, bis: date, liga_id: int = LIGA_SUPER_LEAGUE) -> list:
+        """Alle Spiele der Liga in einem Zeitraum (max. 100 Tage) mit Resultat und Spielerstatistik."""
+        return self.alle(f"football/fixtures/between/{von.isoformat()}/{bis.isoformat()}",
+                         {"filters": f"fixtureLeagues:{liga_id}", "include": STATISTIK_INCLUDE})

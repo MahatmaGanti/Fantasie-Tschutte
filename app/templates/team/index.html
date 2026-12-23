@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import countdown %}
+{% from "_macros.html" import countdown, trikot_vorlage %}
 {% block title %}{{ team.name }} · Fantasie Tschutte{% endblock %}
 
 {% block content %}
@@ -12,8 +12,15 @@
   {% if runde %}{{ countdown(runde.deadline, klein=true) }}{% endif %}
 </div>
 
+{% if letzte %}
+<nav class="umschalter" aria-label="Ansicht">
+  <a href="{{ url_for('punkte.eigene', nr=letzte.nummer) }}">Punkte Runde {{ letzte.nummer }}</a>
+  <a class="aktiv" aria-current="page" href="{{ url_for('team.index', ansicht='aufstellung') }}">Aufstellung{% if runde %} Runde {{ runde.nummer }}{% endif %}</a>
+</nav>
+{% endif %}
+
 <div class="team-layout">
-  <section>
+  <section id="aufstellung" class="{{ 'ziehbar' if bearbeitbar }}">
     <div class="spielfeld" id="spielfeld">
       <div class="strafraum oben"></div><div class="strafraum unten"></div>
       {% for p in ["TH", "VE", "MF", "ST"] %}<div class="reihe" data-reihe="{{ p }}"></div>{% endfor %}
@@ -25,16 +32,12 @@
     {% if bearbeitbar %}
     <div class="karte">
       <div class="label">Aufstellung</div>
-      <p style="margin:.5rem 0 1rem">Tippe zwei Spieler an, um sie zu tauschen. Ein ausgewählter Spieler kann Captain oder Vize werden. Die Bank gilt in dieser Reihenfolge.</p>
-      <div class="auswahl-aktionen" id="auswahl" hidden>
-        <span id="auswahl-name" class="muted"></span>
-        <button class="knopf klein" type="button" id="als-captain">Captain</button>
-        <button class="knopf klein" type="button" id="als-vize">Vize</button>
-      </div>
-      <div class="meldungen" id="meldungen"></div>
-      <div class="aktionen" style="justify-content:flex-start">
-        <button class="knopf akzent" type="button" id="speichern" disabled>Aufstellung speichern</button>
+      <p style="margin:.5rem 0 1rem">Ziehe einen Spieler auf einen anderen oder tippe beide nacheinander an. Captain und Vize bestimmst du nach dem Antippen. Die Bank rückt in dieser Reihenfolge nach.</p>
+      <div class="meldungen" id="meldungen" role="status"></div>
+      <div class="aktionen speicherleiste">
+        <span class="speicherstand" id="speicherstand"></span>
         <button class="knopf" type="button" id="zuruecksetzen">Zurücksetzen</button>
+        <button class="knopf akzent" type="button" id="speichern" disabled>Speichern</button>
       </div>
     </div>
 
@@ -45,15 +48,18 @@
           {% set ist_aktiv = aktiver_chip and aktiver_chip.chip == key %}
           <div class="chip-karte {{ 'aktiv' if ist_aktiv }} {{ 'weg' if not frei[key] and not ist_aktiv }}">
             <b>{{ name }}</b>
+            <small>{{ CHIP_TEXT[key] }}</small>
             {% if ist_aktiv %}
-              <form method="post" action="{{ url_for('team.chip_entfernen') }}"><button class="knopf klein">Zurücknehmen</button></form>
+              <form method="post" action="{{ url_for('team.chip_entfernen') }}" data-chip=""><button class="knopf klein">Zurücknehmen</button></form>
             {% elif not frei[key] %}
               <span class="muted">eingesetzt</span>
+            {% elif erste_runde and key in ("wildcard", "free_hit") %}
+              <span class="muted">ab deiner 2. Runde</span>
             {% elif aktiver_chip %}
               <span class="muted">1 Chip pro Runde</span>
             {% else %}
               <form method="post" action="{{ url_for('team.chip_setzen') }}"
-                    onsubmit="return confirm('{{ name }} für Runde {{ runde.nummer }} aktivieren?')">
+                    data-chip="{{ name }} für Runde {{ runde.nummer }} aktivieren?">
                 <input type="hidden" name="chip" value="{{ key }}"><button class="knopf klein">Aktivieren</button>
               </form>
             {% endif %}
@@ -67,18 +73,27 @@
   </aside>
 </div>
 
-<template id="trikot-vorlage">
-  <svg class="trikot" viewBox="0 0 40 40" aria-hidden="true">
-    <path class="aermel" d="M13 5 4 10l3.5 8 5-2.2V5z M27 5l9 5-3.5 8-5-2.2V5z"/>
-    <path class="koerper" d="M13 5c1.5 2.5 4 3.6 7 3.6S25.5 7.5 27 5l.5 0V35.5H12.5V5z"/>
-    <path class="rand" d="M13 5 4 10l3.5 8 5-2.2V35.5h15V15.8l5 2.2L36 10l-9-5c-1.5 2.5-4 3.6-7 3.6S14.5 7.5 13 5z"/>
-  </svg>
-</template>
+{% if bearbeitbar %}
+<section id="spielerblatt" class="blatt" aria-label="Gewählter Spieler" hidden>
+  <div class="blatt-kopf">
+    <b id="blatt-name"></b>
+    <button type="button" class="knopf klein" id="als-captain">Captain</button>
+    <button type="button" class="knopf klein" id="als-vize">Vize</button>
+    <button type="button" class="zu" id="blatt-zu" aria-label="Auswahl aufheben">×</button>
+  </div>
+  <p id="blatt-kurz" class="zahl"></p>
+  <p class="muted" id="blatt-hinweis" role="status"></p>
+  <button type="button" class="knopf klein" id="blatt-mehr">Punkte und Gegner</button>
+  <div id="blatt-details"></div>
+</section>
+{% endif %}
+
+{{ trikot_vorlage() }}
 {% endblock %}
 
 {% block scripts %}
 <script id="team-daten" type="application/json">{{ karten | tojson }}</script>
-<script>window.AUFSTELLUNG_URL = "{{ url_for('team.aufstellung') }}"; window.BEARBEITBAR = {{ bearbeitbar | tojson }};</script>
-<script src="{{ url_for('static', filename='team.js') }}"></script>
-<script src="{{ url_for('static', filename='countdown.js') }}"></script>
+<script>window.AUFSTELLUNG_URL = "{{ url_for('team.aufstellung') }}"; window.SPIELER_URL = "{{ url_for('spieler.liste') }}"; window.BEARBEITBAR = {{ bearbeitbar | tojson }};</script>
+<script src="{{ statisch('team.js') }}"></script>
+<script src="{{ statisch('countdown.js') }}"></script>
 {% endblock %}

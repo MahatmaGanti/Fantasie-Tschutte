@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_macros.html" import trikot, pos, punktestand, spielstand %}
+{% block title %}{{ team.name }}{% if runde %}, Runde {{ runde.nummer }}{% endif %} · Fantasie Tschutte{% endblock %}
+
+{% macro karte(e) %}
+{% set s = e.spieler %}
+<button type="button" class="platz fertig {{ 'raus' if e.wechsel == 'raus' }}" data-dialog="spieler-{{ s.id }}" aria-label="{{ s.anzeigename }}, {{ punktestand(e.punkte) }} Punkte">
+  {{ trikot(s.verein.kuerzel) }}
+  {% if e.faktor and e.faktor > 1 %}<span class="badge c" title="zählt {{ e.faktor }}-fach">{{ "C" if e.ist_captain else "V" }}{% if e.faktor == 3 %}3{% endif %}</span>
+  {% elif e.ist_captain %}<span class="badge" title="Captain">C</span>{% elif e.ist_vize %}<span class="badge" title="Vize-Captain">V</span>{% endif %}
+  {% if e.wechsel %}<span class="badge wechsel {{ e.wechsel }}" title="{{ 'ausgewechselt' if e.wechsel == 'raus' else 'eingewechselt' }}">{{ "↓" if e.wechsel == "raus" else "↑" }}</span>{% endif %}
+  <span class="name">{{ s.anzeigename.split(" ")[-1] }}</span>
+  {% set p = e.punkte if e.punkte is not none and e.spiele | selectattr("statistik") | list else none %}
+  <span class="info punkte">{% if p is none %}{% for g in e.spiele %}{{ g.gegner.kuerzel }} ({{ "H" if g.heimspiel else "A" }}){% else %}–{% endfor %}{% else %}{{ punktestand(p * (e.faktor if e.faktor and e.faktor > 1 else 1)) }}{% endif %}</span>
+</button>
+{% endmacro %}
+
+{% block content %}
+<div class="seitenkopf">
+  <div>
+    <div class="label">{{ "Mein Team" if eigenes else "Manager" }}{% if runde %} · Runde {{ runde.nummer }}{% endif %}</div>
+    <h1 style="margin-top:.4rem">{{ team.name }}</h1>
+    {% if runde %}<p>
+      {% if laeuft %}<span class="status-pill live">Runde läuft</span> Provisorische Punkte, alle 15 Minuten aktualisiert.
+      {% elif runde.status == "final" %}<span class="status-pill">final</span> Die Punkte stehen fest.
+      {% else %}<span class="status-pill verschoben">provisorisch</span> Die Punkte können sich noch ändern.{% endif %}
+      {% if stand.berechnet_am %}<br><small>Stand {{ stand.berechnet_am | datum }}</small>{% endif %}
+    </p>{% endif %}
+  </div>
+  {% if not eigenes %}<a class="knopf klein" href="{{ url_for('ranglisten.index') }}">Zur Rangliste</a>{% endif %}
+</div>
+
+{% if eigenes %}
+<nav class="umschalter" aria-label="Ansicht">
+  <a class="aktiv" aria-current="page" href="{{ url_for('punkte.eigene') }}">Punkte</a>
+  <a href="{{ url_for('team.index', ansicht='aufstellung') }}">Nächste Aufstellung</a>
+</nav>
+{% endif %}
+
+{% if not runde %}
+<div class="karte leer">{% if eigenes %}Dein Team holt ab der nächsten Deadline Punkte. Danach siehst du hier jede Runde im Detail.{% else %}Dieses Team hat noch keine Runde gespielt. Kader sind erst nach der Deadline sichtbar.{% endif %}</div>
+{% else %}
+
+<nav class="runden" aria-label="Runden">
+  {% for r in runden %}<a href="{{ url_for(endpoint, nr=r.nummer, **args) }}" class="{{ 'aktiv' if r.nummer == runde.nummer }}" {% if r.nummer == runde.nummer %}aria-current="page"{% endif %} title="Runde {{ r.nummer }}: {{ punktestand(r.punkte) }} Punkte">{{ r.nummer }}</a>{% endfor %}
+</nav>
+
+<div class="zahlen">
+  <div class="karte kennzahl"><div class="label">Punkte</div><div class="wert gross">{{ punktestand(stand.punkte) }}</div>
+    <small>{% if stand.transfer_abzug %}{{ stand.punkte_brutto if stand.punkte_brutto is not none else "–" }} minus {{ stand.transfer_abzug }} für Transfers{% elif stand.chip %}{{ CHIP_NAME[stand.chip] }}{% else %}Startelf mit Captain{% endif %}</small></div>
+  {% if vergleich %}
+  <div class="karte kennzahl"><div class="label">Durchschnitt</div><div class="wert gross">{{ punktestand(vergleich.schnitt) }}</div><small>alle Teams</small></div>
+  <div class="karte kennzahl"><div class="label">Bestes Team</div><div class="wert gross">{{ punktestand(vergleich.hoechste) }}</div><small>in dieser Runde</small></div>
+  {% endif %}
+</div>
+
+<div class="punkte-feld">
+  <div class="spielfeld">
+    <div class="strafraum oben"></div><div class="strafraum unten"></div>
+    {% for p in ["TH", "VE", "MF", "ST"] %}
+    <div class="reihe">{% for e in stand.eintraege if e.platz <= 11 and e.spieler.position == p %}{{ karte(e) }}{% endfor %}</div>
+    {% endfor %}
+  </div>
+  <div class="bank"><span class="label">Bank</span>{% for e in stand.eintraege if e.platz > 11 %}{{ karte(e) }}{% endfor %}</div>
+  <p class="muted legende">Tippe einen Spieler an, um zu sehen, wofür er Punkte bekam.{% if stand.chip and stand.transfer_abzug %} Chip: {{ CHIP_NAME[stand.chip] }}.{% endif %}</p>
+</div>
+
+{% for e in stand.eintraege %}
+{% set s = e.spieler %}
+<dialog id="spieler-{{ s.id }}" class="popup" aria-label="{{ s.anzeigename }}">
+  <button type="button" class="zu" data-zu aria-label="Schliessen">×</button>
+  <div class="spielerkopf">{{ trikot(s.verein.kuerzel) }}<div><h2>{{ s.anzeigename }}</h2><p class="muted">{{ s.verein.name }} · {{ POSITION_NAME[s.position] }}</p></div></div>
+  {% for g in e.spiele %}
+    <div class="partie"><span>{{ g.heim.name }}</span><span class="mitte">{{ spielstand(g) }}</span><span>{{ g.gast.name }}</span></div>
+    {% if g.statistik and g.statistik.punkte is not none and e.gespielt %}
+    <table class="aufschluesselung">
+      <tbody>
+      {% set st = g.statistik %}
+      {% set anzahl = {"minuten": st.minuten, "tor": st.tore, "assist": st.assists, "paraden": st.paraden, "penalty_gehalten": st.penalty_gehalten, "penalty_verschossen": st.penalty_verschossen, "gegentore": st.gegentore, "gelb": st.gelb, "rot": st.rot, "eigentor": st.eigentore} %}
+      {% for aktion, name in AKTION_NAME.items() if aktion in (st.punkte_detail or {}) %}
+        <tr><td>{{ name }}</td><td class="r zahl muted">{{ anzahl.get(aktion, "") if anzahl.get(aktion) is not none }}</td><td class="r zahl">{{ punktestand(st.punkte_detail[aktion]) }}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="2">{{ "Total" if not e.faktor or e.faktor < 2 else "Zwischentotal" }}</td><td class="r zahl"><b>{{ punktestand(st.punkte) }}</b></td></tr>
+        {% if e.faktor and e.faktor > 1 %}<tr><td colspan="2">{{ "Captain" if e.ist_captain else "Vize-Captain für den Captain" }}, zählt {{ e.faktor }}-fach</td><td class="r zahl"><b>{{ punktestand(e.zaehlt) }}</b></td></tr>{% endif %}
+      </tfoot>
+    </table>
+    {% elif g.status in ("beendet",) %}<p class="muted">Kein Einsatz, 0 Punkte.</p>
+    {% elif g.status in ("verschoben", "abgesagt") %}<p class="muted">Das Spiel ist {{ g.status }}. Punkte aus einem Nachholspiel zählen für diese Runde.</p>
+    {% else %}<p class="muted">Noch keine Punkte.</p>{% endif %}
+  {% else %}<p class="muted">Sein Verein hat in dieser Runde kein Spiel.</p>{% endfor %}
+  {% if e.wechsel == "raus" %}<p class="meldung">Automatisch ausgewechselt, weil er keine Minute gespielt hat.</p>
+  {% elif e.wechsel == "rein" %}<p class="meldung ok">Von der Bank eingewechselt, seine Punkte zählen.</p>
+  {% elif e.faktor == 0 and e.platz > 11 %}<p class="meldung">Auf der Bank, seine Punkte zählen nicht.</p>{% endif %}
+  <p style="margin:.75rem 0 0"><a class="akzent" href="{{ url_for('spieler.detail', spieler_id=s.id) }}">Alle Runden von {{ s.anzeigename }}</a></p>
+</dialog>
+{% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script>document.querySelector(".runden .aktiv")?.scrollIntoView({ inline: "center", block: "nearest" });</script>{% endblock %}

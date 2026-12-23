@@ -7,9 +7,10 @@ services:
     region: frankfurt
     plan: free
     branch: main
+    autoDeployTrigger: checksPass   # erst deployen, wenn die Tests auf main grün sind
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn "app:create_app()" --workers 2 --bind 0.0.0.0:$PORT
-    healthCheckPath: /
+    healthCheckPath: /gesund
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.0"
@@ -19,3 +20,10 @@ services:
         sync: false
       - key: FLASK_SECRET_KEY
         generateValue: true
+      # Angaben für Impressum und Datenschutz, im Render-Dashboard eintragen (nicht im Repository)
+      - key: IMPRESSUM_NAME
+        sync: false
+      - key: IMPRESSUM_ADRESSE
+        sync: false
+      - key: IMPRESSUM_EMAIL
+        sync: false

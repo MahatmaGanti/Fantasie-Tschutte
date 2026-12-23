@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Spielregeln · Fantasie Tschutte{% endblock %}
+{% block content %}
+<article class="text">
+  <div class="label">So funktioniert es</div>
+  <h1>Spielregeln</h1>
+  <p class="einstieg">Du stellst ein Kader aus echten Super-League-Spielern zusammen. Was sie auf dem Platz leisten, gibt deinem Team Punkte.</p>
+
+  <h2>Kader und Budget</h2>
+  <ul>
+    <li>15 Spieler: 2 Torhüter, 5 Verteidiger, 5 Mittelfeldspieler und 3 Stürmer.</li>
+    <li>Das Budget beträgt 100 Mio. Die Preise sind fix und ändern sich während der Saison nicht.</li>
+    <li>Höchstens 3 Spieler pro Verein, die ganze Saison. Wechselt ein Spieler den Verein, darfst du ihn behalten, auch wenn du dadurch vorübergehend mehr als 3 hast.</li>
+    <li>Du kannst in jeder Runde einsteigen. Deine Punkte zählen ab deiner ersten Deadline.</li>
+  </ul>
+
+  <h2>Aufstellung</h2>
+  <ul>
+    <li>11 Spieler stehen in der Startelf, 4 auf der Bank. Nur die Startelf holt Punkte.</li>
+    <li>Jede Formation mit genau 1 Torhüter, mindestens 3 Verteidigern und mindestens 1 Stürmer ist erlaubt.</li>
+    <li>Spielt jemand aus der Startelf keine Minute, rückt der erste passende Bankspieler nach. Es zählt die Reihenfolge der Bank, und die Formation muss gültig bleiben.</li>
+    <li>Änderst du nichts, gilt die Aufstellung der letzten Runde weiter.</li>
+  </ul>
+
+  <h2>Captain und Vize-Captain</h2>
+  <p>Der Captain zählt doppelt. Spielt er keine Minute, zählt der Vize-Captain doppelt.</p>
+
+  <h2>Deadline</h2>
+  <p>90 Minuten vor dem ersten Spiel der Runde sind Aufstellung, Transfers und Chips gesperrt. Danach kannst du auch die Teams der anderen ansehen.</p>
+
+  <h2>Transfers</h2>
+  <ul>
+    <li>Pro Runde bekommst du 1 Gratis-Transfer. Nicht gebrauchte sparst du an, höchstens 5.</li>
+    <li>Jeder weitere Transfer kostet 4 Punkte.</li>
+    <li>Vor deiner ersten Deadline sind alle Transfers gratis.</li>
+    <li>Verkaufst du einen Spieler, bekommst du seinen Kaufpreis zurück. Kaufst du ihn in derselben Runde zurück, zählt der Transfer nicht.</li>
+  </ul>
+
+  <h2>Chips</h2>
+  <p>Jeden Chip hast du zweimal: einmal für die Runden 1 bis {{ erstes_set }} und einmal ab Runde {{ erstes_set + 1 }}. Nicht gebrauchte Chips des ersten Sets verfallen mit der Deadline von Runde {{ erstes_set }}. Pro Runde ist 1 Chip erlaubt. Bis zur Deadline kannst du ihn zurücknehmen, ausser die Wildcard, wenn du damit schon Transfers bestätigt hast.</p>
+  <dl class="chipliste">{% for key, name in CHIP_NAME.items() %}<div><dt>{{ name }}</dt><dd>{{ CHIP_TEXT[key] }}</dd></div>{% endfor %}</dl>
+
+  <h2 id="punkte">Punkte</h2>
+  <div class="tabelle-rahmen">
+    <table class="punktetabelle">
+      <thead><tr><th>Aktion</th>{% for p in KADER_SOLL %}<th class="r"><abbr title="{{ POSITION_NAME[p] }}">{{ p }}</abbr></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for aktion, name, werte in zeilen %}
+        {% set pro = werte.values() | select | map(attribute=1) | max %}
+        <tr><td>{{ "Je " ~ pro ~ " " if pro and pro > 1 }}{{ name }}</td>{% for w in werte.values() %}<td class="r zahl">{% if w %}{{ ("+" ~ w[0]) if w[0] > 0 else ("−" ~ (-w[0])) }}{% else %}<span class="muted">–</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>Gegentore zählen nur, solange der Spieler auf dem Platz steht. Das gilt auch für «Zu null».</li>
+    <li>Gelb-Rot zählt wie eine Rote Karte. Die Gelbe davor gibt keinen zusätzlichen Abzug.</li>
+  </ul>
+
+  <h2>Provisorisch und final</h2>
+  <p>Während der Spiele aktualisieren wir die Punkte etwa alle 15 Minuten, sie sind dann provisorisch. Final sind sie am Morgen nach dem letzten Spiel der Runde. Ein verschobenes Spiel zählt für seine ursprüngliche Runde, mit deiner Aufstellung von damals. Bis es nachgeholt ist, bleibt die Runde provisorisch.</p>
+
+  <h2>Rangliste</h2>
+  <p>Es zählt das Total aller Runden. Bei Gleichstand liegt vorne, wer den tieferen Kaderwert hat, danach wer das jüngere Kader hat. Es gibt nichts zu gewinnen ausser Ruhm.</p>
+</article>
+{% endblock %}

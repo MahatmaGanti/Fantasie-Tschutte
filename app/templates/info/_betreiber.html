@@ -1,0 +1,6 @@
+{% if betreiber.name and betreiber.email %}
+<address>{{ betreiber.name }}{% if betreiber.adresse %}<br>{% for zeile in betreiber.adresse.split(";") %}{{ zeile.strip() }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endif %}<br>
+<a class="akzent" href="mailto:{{ betreiber.email }}">{{ betreiber.email }}</a></address>
+{% else %}
+<p class="meldung">Die Angaben zum Betreiber folgen, bevor die Seite öffentlich startet.</p>
+{% endif %}

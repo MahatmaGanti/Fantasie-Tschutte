@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import trikot %}
+{% from "_macros.html" import trikot, spielstand %}
 {% block title %}Spielplan Runde {{ runde.nummer }} · Fantasie Tschutte{% endblock %}
 
 {% block content %}
@@ -7,12 +7,12 @@
   <div>
     <div class="label">Spielplan · Zeiten in Schweizer Zeit</div>
     <h1 style="margin-top:.4rem">Runde {{ runde.nummer }}</h1>
-    <p>Deadline {{ runde.deadline | zeit }}</p>
+    <p>Deadline {{ runde.deadline | zeit("%d.%m.%Y %H:%M") }}</p>
   </div>
 </div>
 
 <nav class="runden" aria-label="Runden">
-  {% for r in runden %}<a href="{{ url_for('spielplan.index', nr=r.nummer) }}" class="{{ 'aktiv' if r.nummer == runde.nummer }}">{{ r.nummer }}</a>{% endfor %}
+  {% for r in runden %}<a href="{{ url_for('spielplan.index', nr=r.nummer) }}" class="{{ 'aktiv' if r.nummer == runde.nummer }}"{% if r.nummer == runde.nummer %} aria-current="page"{% endif %}>{{ r.nummer }}</a>{% endfor %}
 </nav>
 
 <div class="spiele">
@@ -20,15 +20,7 @@
     <div class="karte spiel">
       <div class="team heim">{{ s.heim.name }} {{ trikot(s.heim.kuerzel) }}</div>
       <div class="mitte">
-        {% if s.status in ("beendet", "live") %}
-          <div class="resultat">{{ s.tore_heim }}:{{ s.tore_gast }}</div>
-          {% if s.status == "live" %}<span class="status-pill live">live</span>{% else %}<div class="anpfiff">{{ s.anpfiff | zeit }}</div>{% endif %}
-        {% elif s.status in ("verschoben", "abgesagt") %}
-          <span class="status-pill verschoben">{{ s.status }}</span>
-        {% else %}
-          <div class="resultat" style="font-size:1rem">{{ s.anpfiff | zeit("%H:%M") }}</div>
-          <div class="anpfiff">{{ s.anpfiff | zeit("%d.%m.") }}</div>
-        {% endif %}
+        {{ spielstand(s) }}
       </div>
       <div class="team">{{ trikot(s.gast.kuerzel) }} {{ s.gast.name }}</div>
     </div>
@@ -37,3 +29,5 @@
   {% endfor %}
 </div>
 {% endblock %}
+
+{% block scripts %}<script>document.querySelector(".runden .aktiv")?.scrollIntoView({ inline: "center", block: "nearest" });</script>{% endblock %}

@@ -3,7 +3,7 @@
 
 {% block content %}
 <section class="held">
-  <div class="label">Super League · Saison 2026/27</div>
+  <div class="label">Super League · Saison {{ saison }}</div>
   <h1 style="margin-top:.75rem">Dein Team. <span class="akzent">Deine Liga.</span></h1>
   <p>Stell dir mit 100 Millionen ein Kader aus 15 Super-League-Spielern zusammen und sammle jede Runde Punkte.</p>
   {% if runde %}
@@ -11,23 +11,16 @@
     {{ countdown(runde.deadline) }}
   {% endif %}
   <div style="margin-top:2rem; display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap">
-    {% if not user %}
       <a class="knopf akzent" href="{{ url_for('auth.signup') }}">Jetzt mitspielen</a>
       <a class="knopf" href="{{ url_for('spieler.liste') }}">Spieler ansehen</a>
-    {% elif not team %}
-      <a class="knopf akzent" href="{{ url_for('team.erstellen') }}">Team erstellen</a>
-    {% else %}
-      <a class="knopf akzent" href="{{ url_for('team.index') }}">Zu {{ team.name }}</a>
-      <a class="knopf" href="{{ url_for('transfers.index') }}">Transfers</a>
-    {% endif %}
   </div>
 </section>
 
 <div class="karten">
-  <a class="karte" href="{{ url_for('transfers.index') }}"><div class="label">Kader</div><h3 style="margin-top:.4rem">15 Spieler, 100 Mio.</h3><p>2 Torhüter, 5 Verteidiger, 5 Mittelfeldspieler, 3 Stürmer. Höchstens 3 pro Verein.</p></a>
+  <a class="karte" href="{{ url_for('info.spielregeln') }}"><div class="label">Kader</div><h3 style="margin-top:.4rem">15 Spieler, 100 Mio.</h3><p>2 Torhüter, 5 Verteidiger, 5 Mittelfeldspieler, 3 Stürmer. Höchstens 3 pro Verein.</p></a>
   <a class="karte" href="{{ url_for('spieler.liste') }}"><div class="label">Spieler</div><h3 style="margin-top:.4rem">Alle Kader der Liga</h3><p>Filtern nach Position, Verein und Preis. Verletzte und Gesperrte siehst du sofort.</p></a>
   <a class="karte" href="{{ url_for('spielplan.index') }}"><div class="label">Spielplan</div><h3 style="margin-top:.4rem">Jede Runde im Blick</h3><p>Anstosszeiten in Schweizer Zeit, Resultate und verschobene Spiele.</p></a>
 </div>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='countdown.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ statisch('countdown.js') }}"></script>{% endblock %}
