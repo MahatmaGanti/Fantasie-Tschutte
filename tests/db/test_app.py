@@ -302,6 +302,55 @@ def test_unbekannter_spieler_wird_ohne_preis_angelegt(lokal, job_db, db, welt):
     assert "Neuer Junior" in db.wert("select meldung from import_lauf order by id desc limit 1")
 
 
+def test_abgebrochenes_spiel_wird_nachgespielt(app, lokal, job_db, db, welt, standard_kader):
+    """Wie Basel - Zürich: abgebrochen, alle anderen Spiele fertig, Wochen später nachgespielt."""
+    c, uid = team_mit_kader(app, lokal, standard_kader)
+    r2 = welt["runden"][2]
+    spiele = spiele_der_runde(db, r2)
+    st = standard_kader[-3]
+    db.conn.execute("update spiel set anpfiff = now() - interval '4 days' where spielrunde_id = %s", [r2])
+    runde_starten(db, r2, "4 days 2 hours")
+
+    def stand():
+        db.als_postgres()
+        return (db.wert("select status::text from spielrunde where id = %s", [r2]),
+                db.wert("select punkte from team_runde where team_id = %s and spielrunde_id = %s", [uid, r2]))
+    abbruch = fixture(db, spiele[0], state=15, tore={st: 1})
+    rest = [fixture(db, s) for s in spiele[1:]]
+    auswerten.durchlauf(job_db, FakeSportmonks([abbruch] + rest))
+    status, vorher = stand()
+    assert status == "provisorisch"
+    auswerten.durchlauf(job_db, FakeSportmonks([abbruch] + rest), jetzt=datetime.now(timezone.utc) + timedelta(days=30))
+    assert stand() == ("provisorisch", vorher)                       # auch nach Wochen nicht final
+
+    db.conn.execute("update spiel set anpfiff = now() - interval '3 hours', status = 'geplant' where id = %s", [spiele[0]])
+    auswerten.durchlauf(job_db, FakeSportmonks([fixture(db, spiele[0], tore={st: 2})]))
+    status, nachher = stand()
+    assert status == "provisorisch" and nachher > vorher
+    auswerten.durchlauf(job_db, FakeSportmonks([fixture(db, spiele[0], tore={st: 2})]),
+                        jetzt=datetime.now(timezone.utc) + timedelta(days=2))
+    assert stand() == ("final", nachher)
+
+
+def test_preisliste_herunterladen_ausfuellen_hochladen(app, lokal, db, welt):
+    import io
+    a, _ = anmelden(app, lokal, "admin@test.ch", admin=True)
+    zeilen = a.get("/admin/preise/vorlage.csv").data.decode("utf-8-sig").splitlines()
+    db.als_postgres()
+    assert zeilen[0] == "sportmonks_id;Spieler;Verein;Position;Preis"
+    assert len(zeilen) == 1 + db.wert("select count(*) from spieler where aktiv and sportmonks_id is not null")
+    voll = "\n".join([zeilen[0]] + [z + "7.5" for z in zeilen[1:4]] + zeilen[4:] + ["999999;Neu;X;TH;4"])
+    r = a.post("/admin/preise", data={"datei": (io.BytesIO(voll.encode("cp1252")), "p.csv"), "aktion": "vorschau"})
+    assert "3 Preise übernehmen" in r.text and "999999" in r.text and "ohne Preis" in r.text
+    db.als_postgres()
+    assert db.wert("select count(*) from spieler where preis = 7.5") == 0
+    a.post("/admin/preise", data={"text": voll, "aktion": "uebernehmen"})
+    db.als_postgres()
+    assert db.wert("select count(*) from spieler where preis = 7.5") == 3
+    m, _ = anmelden(app, lokal, "anna@test.ch")
+    assert m.get("/admin/preise/vorlage.csv").status_code == 403
+
+
 def test_abgebrochenes_spiel_verliert_live_werte(lokal, job_db, db, welt):
     r1 = welt["runden"][1]
     s = spiele_der_runde(db, r1)[0]

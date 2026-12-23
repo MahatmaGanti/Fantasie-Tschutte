@@ -2,13 +2,17 @@
 
 Kurze Notizen zu wichtigen Entscheiden. Neue Einträge oben anfügen.
 
+## 2026-12-23 Sonderfälle bei den Punkten
+Von Nicolas bestätigt:
+- Gelb-Rot zählt total −3, ohne zusätzlichen Abzug für die gelben Karten.
+- Gegentore zählen nur, solange der Spieler auf dem Platz steht. Wer in der 70. Minute ausgewechselt wird, verliert durch ein Gegentor in der 89. Minute nichts.
+- Ein abgebrochenes oder verschobenes Spiel hält die Runde provisorisch. Wird es nachgespielt, zählen die Punkte rückwirkend für die ursprüngliche Runde und das damalige Kader. Nur ein ganz abgesagtes Spiel gibt die Runde ohne Nachholspiel frei.
+
 ## 2026-12-23 Annahmen bei der Punkteberechnung
-Die Spielregeln lassen diese Fälle offen. So ist es gebaut, Änderungen sind je eine Stelle im Code. **Noch zu bestätigen.**
-- Gelb-Rot zählt wie eine rote Karte (−3), ohne zusätzlichen Abzug für die gelben Karten.
-- Gegentore und «zu null» zählen nur, solange der Spieler auf dem Platz steht (so liefert es Sportmonks, wie bei FPL).
+Die Spielregeln lassen diese Fälle offen. So ist es gebaut. **Noch zu bestätigen.**
+- «Zu null» gibt es, wenn der Spieler mindestens 60 Minuten gespielt hat und in dieser Zeit kein Gegentor fiel.
 - Genau 60 Minuten geben 2 Punkte.
 - Spielen Captain und Vize beide nicht, wird niemand verdoppelt.
-- Ein verschobenes oder abgebrochenes Spiel hält die Runde provisorisch, bis es nachgeholt oder abgesagt ist.
 - Das erste Chip-Set gilt bis Runde 33 (Anforderungen CHP-01/02/04). Die Spielregeln, Abschnitt 6, nennen Runde 19.
 - Neue Spieler aus einem Aufgebot, die der Import noch nicht kennt, werden ohne Preis angelegt.
 
