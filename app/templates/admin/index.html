@@ -15,7 +15,7 @@
     {% for l in laeufe %}
       <tr><td>{{ l.typ }}</td><td class="zahl">{{ l.gestartet_am | datum }}</td>
         <td><span class="status-pill {{ 'live' if l.status == 'ok' else 'verschoben' }}">{{ l.status }}</span></td>
-        <td class="muted" style="font-size:.82rem">{{ l.meldung or (l.details | tojson if l.details else "") }}</td></tr>
+        <td class="muted laufdetail"><details><summary>{{ (l.meldung or (l.details | tojson if l.details else "")) | truncate(40) }}</summary>{{ l.meldung }} {{ l.details | tojson if l.details else "" }}</details></td></tr>
     {% else %}
       <tr><td colspan="4" class="leer">Noch keine Läufe.</td></tr>
     {% endfor %}

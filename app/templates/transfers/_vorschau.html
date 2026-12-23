@@ -1,0 +1,29 @@
+{% from "_macros.html" import trikot %}
+<h2>{{ "Dein Kader" if neu else "Deine Transfers" }}</h2>
+<p class="muted">Runde {{ runde.nummer }} · Deadline {{ runde.deadline | zeit }}</p>
+{% if neu %}
+<p>15 Spieler gewählt. Startelf, Captain und Bank stellst du im nächsten Schritt ein. Bis zur Deadline kannst du alles noch gratis ändern.</p>
+{% else %}
+<ul class="wechselliste">
+  {% for raus, rein in paare %}
+  <li>
+    <span class="weg">{{ raus.anzeigename }}<small>{{ raus.verein_kuerzel }} · {{ raus.preis|mio }}</small></span>
+    <span class="pfeil" aria-label="wird ersetzt durch">→</span>
+    <span>{{ rein.anzeigename }}<small>{{ rein.verein_kuerzel }} · {{ rein.preis|mio }}</small></span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<dl class="fakten">
+  <div><dt>Restbudget</dt><dd class="zahl">{{ rest|mio }} Mio.</dd></div>
+  {% if not neu %}
+  <div><dt>Gratis-Transfers übrig</dt><dd class="zahl">{{ "unbegrenzt" if kosten.gratis_uebrig is none else kosten.gratis_uebrig }}</dd></div>
+  <div class="{{ 'schlecht' if kosten.abzug }}"><dt>Punkteabzug</dt><dd class="zahl">{{ "−" ~ kosten.abzug if kosten.abzug else "keiner" }}</dd></div>
+  {% endif %}
+</dl>
+{% if kosten.abzug %}<p class="meldung fehler">{{ kosten.bezahlt }} {{ "Transfer liegt" if kosten.bezahlt == 1 else "Transfers liegen" }} über deinen Gratis-Transfers. Das kostet in dieser Runde {{ kosten.abzug }} Punkte.</p>{% endif %}
+{% if info.chip == "wildcard" and not neu %}<p class="meldung">Nach dem Bestätigen kannst du die Wildcard nicht mehr zurücknehmen.</p>{% endif %}
+<div class="aktionen popup-aktionen">
+  <button type="button" class="knopf" data-zu>Zurück</button>
+  <button type="button" class="knopf akzent" id="bestaetigen">{{ "Kader speichern" if neu else "Bestätigen" }}</button>
+</div>

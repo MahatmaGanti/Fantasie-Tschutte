@@ -8,6 +8,10 @@
   let kader = start.map((s) => ({ ...s }));
   let gewaehlt = null;   // Position, auf die die Liste gerade gefiltert ist
   let ungespeichert = false;
+  let letzterWert = null;
+  const reihenfolge = ["TH", "VE", "MF", "ST"];
+  const ids = () => [...kader].sort((a, b) => reihenfolge.indexOf(a.pos) - reihenfolge.indexOf(b.pos)).map((s) => s.id);
+  const geaendert = () => ids().sort().join() !== start.map((s) => s.id).sort().join();
 
   const $ = (id) => document.getElementById(id);
   const vorlage = $("trikot-vorlage");
@@ -41,19 +45,26 @@
         b.type = "button";
         if (s) {
           b.className = "platz";
-          b.title = `${s.name} ersetzen: entfernt ihn und zeigt alle ${pos}`;
+          b.setAttribute("aria-label", `${s.name}, ${pos}, ${s.preis.toFixed(1)} Mio.`);
           b.append(trikot(s));
+          if (s.ausfall) b.append(Object.assign(document.createElement("span"), { className: "badge ausfall-" + s.ausfall,
+            textContent: s.ausfall === "verletzung" ? "✚" : "▮", title: s.ausfall === "verletzung" ? "verletzt" : "gesperrt" }));
+          if (start.length && !start.some((k) => k.id === s.id)) b.classList.add("neu");
           const n = document.createElement("span"); n.className = "name"; n.textContent = nachname(s.name);
           const info = document.createElement("span"); info.className = "info"; info.textContent = `${s.preis.toFixed(1)} · ${s.gegner || s.kuerzel}`;
           b.append(n, info);
-          b.onclick = () => { kader = kader.filter((k) => k.id !== s.id); ungespeichert = true; positionWaehlen(pos); zeichnen(); };
+          b.onclick = () => window.popup.oeffnen(window.SPIELER_URL + s.id,
+            [{ text: "Ersetzen", klasse: "akzent", klick: () => ersetzen(s) }]);
         } else {
           b.className = "platz leer" + (gewaehlt === pos ? " gewaehlt" : "");
           b.title = `${pos} wählen`;
           const slot = document.createElement("span"); slot.className = "slot"; slot.textContent = "+";
           const n = document.createElement("span"); n.className = "info"; n.textContent = pos;
           b.append(slot, n);
-          b.onclick = () => positionWaehlen(pos);
+          b.onclick = () => {
+            positionWaehlen(pos);
+            if (window.matchMedia("(max-width: 900px)").matches) $("auswahl-bereich").scrollIntoView({ behavior: "smooth" });
+          };
         }
         reihe.append(b);
       }
@@ -65,10 +76,21 @@
     $("budgetbalken").style.width = Math.min(100, wert / BUDGET * 100) + "%";
     $("anzahl").textContent = `${kader.length}/15`;
     $("anzahlbalken").style.width = (kader.length / 15 * 100) + "%";
+    ungespeichert = geaendert();
     const gruende = kaderGruende();
     $("speichern").disabled = gruende.length > 0 || !ungespeichert;
+    $("zuruecksetzen").disabled = !ungespeichert;
     $("grund").textContent = ungespeichert || kader.length < 15 ? gruende[0] || "" : "";
+    // «Nur bezahlbare» an das neue Restbudget anpassen (UI-12)
+    if (wert !== letzterWert && document.querySelector("#filter input[name=bezahlbar]")?.checked) htmx.trigger("#filter", "change");
+    letzterWert = wert;
     listeMarkieren();
+  }
+
+  function ersetzen(s) {
+    kader = kader.filter((k) => k.id !== s.id);
+    positionWaehlen(s.pos);
+    if (window.matchMedia("(max-width: 900px)").matches) $("auswahl-bereich").scrollIntoView({ behavior: "smooth" });
   }
 
   // Warum «Speichern» gesperrt ist (UI-13)
@@ -112,9 +134,7 @@
     $("meldungen").replaceChildren(m);
   }
 
-  document.getElementById("tabelle").addEventListener("click", (e) => {
-    const tr = e.target.closest("tr[data-spieler]");
-    if (!tr) return;
+  function zeileWaehlen(tr) {
     const s = JSON.parse(tr.dataset.spieler);
     if (kader.some((k) => k.id === s.id)) {
       kader = kader.filter((k) => k.id !== s.id);
@@ -124,8 +144,12 @@
       kader.push(s);
       $("meldungen").replaceChildren();
     }
-    ungespeichert = true;
     zeichnen();
+  }
+  $("tabelle").addEventListener("click", (e) => {
+    if (e.target.closest("[data-popup]")) return;              // «i» zeigt nur die Infos
+    const tr = e.target.closest("tr[data-spieler]");
+    if (tr) zeileWaehlen(tr);
   });
 
   // «Nur bezahlbare» richtet sich nach dem aktuellen Restbudget auf dem Feld (UI-12)
@@ -135,22 +159,23 @@
 
   document.body.addEventListener("htmx:afterSwap", (e) => { if (e.target.id === "tabelle") listeMarkieren(); });
 
-  $("zuruecksetzen").onclick = () => { kader = start.map((s) => ({ ...s })); ungespeichert = false; $("meldungen").replaceChildren(); zeichnen(); };
+  $("zuruecksetzen").onclick = () => { kader = start.map((s) => ({ ...s })); $("meldungen").replaceChildren(); zeichnen(); };
 
+  // Zuerst die Übersicht mit Kosten, erst «Bestätigen» speichert (UI-14)
   $("speichern").onclick = async () => {
     $("speichern").disabled = true;
-    const reihenfolge = ["TH", "VE", "MF", "ST"];
-    const ids = [...kader].sort((a, b) => reihenfolge.indexOf(a.pos) - reihenfolge.indexOf(b.pos)).map((s) => s.id);
-    const r = await fetch(window.SPEICHERN_URL, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ spieler: ids }),
-    });
-    const res = await r.json();
-    if (!res.ok) { meldung(res.fehler, "fehler"); $("speichern").disabled = false; return; }
-    ungespeichert = false;
-    const e = res.ergebnis || {};
-    meldung(`Gespeichert. Restbudget ${Number(e.restbudget).toFixed(1)} Mio.` +
-            (e.punkteabzug ? `, Punkteabzug ${e.punkteabzug}.` : "."), "ok");
-    setTimeout(() => (window.location = window.TEAM_URL), 900);
+    const v = await window.senden(window.VORSCHAU_URL, { spieler: ids() });
+    $("speichern").disabled = false;
+    if (!v.ok) return meldung(v.fehler, "fehler");
+    window.popup.zeigen(v.html);
+    const knopf = window.popup.inhalt.querySelector("#bestaetigen");
+    knopf.onclick = async () => {
+      knopf.disabled = true;
+      const res = await window.senden(window.SPEICHERN_URL, { spieler: ids() });
+      if (!res.ok) { window.popup.schliessen(); return meldung(res.fehler, "fehler"); }
+      ungespeichert = false;
+      window.location = window.TEAM_URL;
+    };
   };
 
   window.addEventListener("beforeunload", (e) => { if (ungespeichert) e.preventDefault(); });   // UI-16

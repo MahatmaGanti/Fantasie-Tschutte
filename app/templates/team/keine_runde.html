@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ team.name }} · Fantasie Tschutte{% endblock %}
+{% block content %}
+<div class="formular karte">
+  <div class="label">{{ team.name }}</div>
+  <h2 style="margin:.4rem 0 .6rem">Zurzeit ist keine Runde offen</h2>
+  <p class="muted">Sobald die nächste Runde angesetzt ist, kannst du hier dein Kader zusammenstellen.</p>
+  <a class="knopf" style="margin-top:1rem" href="{{ url_for('spielplan.index') }}">Zum Spielplan</a>
+</div>
+{% endblock %}

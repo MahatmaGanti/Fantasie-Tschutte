@@ -1,6 +1,6 @@
 # Seitenstruktur (Flask)
 
-Entwurf M2 (Systementwurf), Stand 20.12.2026. Baut auf dem Flask-Grundgerüst auf (Blueprints `auth` und `main`, Supabase-Client pro Request). Datenmodell siehe [datenmodell.md](datenmodell.md).
+Entwurf M2 (Systementwurf), nachgeführt am 23.12.2026: alle R1-Seiten sind gebaut, Ligen, `/admin/jobs` und `/admin/korrekturen` kommen mit R2. Baut auf dem Flask-Grundgerüst auf (Blueprints `auth` und `main`, Supabase-Client pro Request). Datenmodell siehe [datenmodell.md](datenmodell.md).
 
 ## Code-Aufteilung
 
@@ -11,15 +11,17 @@ app/                    Flask-Web-App
   __init__.py           create_app(), Blueprints registrieren
   supabase_client.py    Client pro Request (Login im Session-Cookie)
   auth.py  main.py  konto.py  team.py  transfers.py  spieler.py
-  ranglisten.py  ligen.py  spielplan.py  info.py  admin.py
-  templates/            Jinja: base.html, je Blueprint ein Ordner, partials/ für HTMX
-  static/               CSS, spielfeld.js (Drag-and-Drop), SortableJS
+  punkte.py  ranglisten.py  spielplan.py  info.py  admin.py  daten.py (gemeinsame Abfragen)
+  templates/            Jinja: base.html, je Blueprint ein Ordner, Ausschnitte für HTMX beginnen mit _
+  static/               app.css, app.js (Popups), team.js (Aufstellung), spielfeld.js (Transfers), vendor/ (HTMX, Schrift)
 fantasy/                Reine Spiellogik, ohne Flask und ohne Supabase
   regeln.py             Kader-, Formations- und Transferregeln (KAD, AUF, TRA, CHP)
   punkte.py             Punkte pro Spieler, Auto-Wechsel, Captain, Chips (PKT)
 jobs/                   Läuft in GitHub Actions
   sportmonks.py         API-Client (einziger Ort, der Sportmonks kennt)
-  importieren.py        Stammdaten, Spielplan, Ausfälle, Statistiken
+  importieren.py        Stammdaten, Spielplan, Ausfälle
+  statistik.py          Sportmonks-Aufgebot in Statistikzeilen umwandeln
+  datenbank.py          Verbindung und Protokoll für die Jobs
   auswerten.py          Runde sperren, Punkte rechnen, festschreiben
 tests/                  pytest, vor allem für fantasy/ (QA-02)
 supabase/migrations/    SQL: Tabellen, RLS, Funktionen, Views
@@ -43,11 +45,11 @@ Zugriff: **Ö** = öffentlich, **M** = angemeldeter Manager, **A** = Admin. HTMX
 
 | URL | Blueprint | Zugriff | Inhalt | Anforderungen |
 |---|---|---|---|---|
-| `/team` | team | M | **Mein Team.** Vor der Deadline: Spielfeld mit Startelf, Bank darunter, Gegner (H/A), C/V, Ausfall-Symbol, Formation, Chip-Buttons. Nach der Deadline: schreibgeschützt mit Punkten pro Spieler | UI-01, UI-03–09, UI-13, UI-15–18, AUF-01–05 |
+| `/team` | team | M | **Mein Team.** Vor der Deadline: Spielfeld mit Startelf, Bank darunter, Gegner (H/A), C/V, Ausfall-Symbol, Formation, Chip-Buttons. Solange eine Runde läuft, führt `/team` zu den Punkten; `?ansicht=aufstellung` zeigt trotzdem die nächste Runde | UI-01, UI-03–09, UI-13, UI-15–18, AUF-01–05 |
 | `POST /team/aufstellung` | team | M | Speichert Startelf, Bankreihenfolge, Captain, Vize über `aufstellung_speichern` | AUF-01–05 |
 | `POST /team/chip`, `POST /team/chip/entfernen` | team | M | Chip aktivieren bzw. zurücknehmen | CHP-03–06, UI-18 |
 | `/transfers` | transfers | M | **Transfers.** Alle 15 Spieler auf dem Spielfeld nach Position, Restbudget, Gratis-Transfers. Im ersten Besuch leeres Feld zum Kader erstellen | UI-02, UI-03, UI-09, UI-13, KAD-01–05, TRA-01 |
-| `GET /transfers/spieler` (HTMX) | transfers | M | Spielerliste für eine Position mit Filtern (Verein, Position, nur bezahlbar) und Sortierung (Preis, Saisonpunkte) | UI-10–12, KAD-01 |
+| `GET /spieler/tabelle` (HTMX) | spieler | M | Spielerliste für eine Position mit Filtern (Verein, Position, nur bezahlbar) und Sortierung (Preis, Saisonpunkte) | UI-10–12, KAD-01 |
 | `POST /transfers/vorschau` (HTMX) | transfers | M | Übersicht: Ab- und Zugänge, Restbudget, übrige Gratis-Transfers, Punkteabzug | UI-14, TRA-03 |
 | `POST /transfers/bestaetigen` | transfers | M | Speichert über `kader_speichern` | TRA-01–05 |
 | `/ranglisten` | ranglisten | M | Gesamtrangliste aller Manager mit Gesamtpunkten und Punkten der letzten Runde; in R2 dazu die eigenen privaten Ligen. Nur mit Login | LIG-01, LIG-04 |
@@ -57,8 +59,8 @@ Zugriff: **Ö** = öffentlich, **M** = angemeldeter Manager, **A** = Admin. HTMX
 
 | URL | Blueprint | Zugriff | Inhalt | Anforderungen |
 |---|---|---|---|---|
-| `/punkte/<nr>` | team | M | Eigene Punkte einer Runde, aufgeschlüsselt pro Spieler und Aktion | PKT-08 |
-| `/manager/<team_id>/<nr>` | ranglisten | M | Kader und Punkte eines anderen Managers, erst nach der Deadline | LIG-05, PKT-08 |
+| `/punkte/<nr>` | punkte | M | Eigene Punkte einer Runde, aufgeschlüsselt pro Spieler und Aktion | PKT-08 |
+| `/manager/<team_id>/<nr>` | punkte | M | Kader und Punkte eines anderen Managers, erst nach der Deadline | LIG-05, PKT-08 |
 | `GET /spieler/<id>` (HTMX) | spieler | Ö | Popup: Preis, Punkte pro Runde, nächste 3 Gegner. Aktionen je nach Seite (Captain/Vize oder Ersetzen) | UI-09, INF-04 |
 | `/regeln` | info | Ö | Spielregeln und Punktetabelle (aus `punkteregel`) | INF-02 |
 | `/datenschutz`, `/impressum` | info | Ö | Rechtliche Pflichtseiten, Quellenangabe Sportmonks | RB-06, RB-08, RB-09 |
@@ -92,18 +94,18 @@ flowchart TD
   T --> P["/punkte/nr"]
   T -.Popup.-> SPI["/spieler/id"]
   TR -.Popup.-> SPI
-  TR -.HTMX.-> TL["/transfers/spieler"]
+  TR -.HTMX.-> TL["/spieler/tabelle"]
   R --> MA["/manager/team/nr"]
   R --> L["/ligen (R2)"]
   S --> K["/konto"]
   S --> RE["/regeln"]
 ```
 
-Auf dem Smartphone ist die untere Leiste fest: Mein Team, Transfers, Ranglisten, Spielplan (UI-19). Startseite, Konto und Regeln sind über das Logo und ein Menü oben erreichbar.
+Auf dem Smartphone ist die untere Leiste fest: Mein Team, Transfers, Spieler, Rangliste, Spielplan. UI-19 nennt vier Punkte ohne «Spieler». Startseite, Konto und Regeln sind über das Logo und ein Menü oben erreichbar.
 
 ## Interaktion auf dem Spielfeld
 
-- **Server rendert, JavaScript tauscht.** Flask liefert das Spielfeld fertig als HTML mit den Spielerdaten als `data-`-Attributen. `static/spielfeld.js` übernimmt Drag-and-Drop (SortableJS) und Antippen-zum-Tauschen (UI-04–06), ordnet die Formation neu und benennt sie (UI-07) und prüft die Regeln für die sofortige Anzeige (UI-13). Gespeichert wird erst per Button.
+- **Server rendert, JavaScript tauscht.** Flask liefert das Spielfeld fertig als HTML mit den Spielerdaten als `data-`-Attributen. `static/team.js` übernimmt Drag-and-Drop (Pointer Events, Maus und Touch) und Antippen-zum-Tauschen (UI-04–06), hebt gültige Tauschpartner hervor, ordnet die Formation neu und benennt sie (UI-07) und prüft die Regeln für die sofortige Anzeige (UI-13). Gespeichert wird erst per Button.
 - **HTMX für Listen und Popups:** Spielerliste, Spieler-Popup und Transfer-Vorschau kommen als HTML-Ausschnitte vom Server.
 - **Warnung beim Verlassen** mit `beforeunload`, solange Änderungen ungespeichert sind (UI-16).
 - **Regeln an drei Orten, eine Quelle der Wahrheit:** JavaScript nur für die Anzeige, `fantasy/regeln.py` für Fehlermeldungen, Datenbankfunktion als verbindliche Prüfung.

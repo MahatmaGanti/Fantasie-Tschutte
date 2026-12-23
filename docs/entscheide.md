@@ -2,6 +2,16 @@
 
 Kurze Notizen zu wichtigen Entscheiden. Neue Einträge oben anfügen.
 
+## 2026-12-23 Annahmen bei der Punkteberechnung
+Die Spielregeln lassen diese Fälle offen. So ist es gebaut, Änderungen sind je eine Stelle im Code. **Noch zu bestätigen.**
+- Gelb-Rot zählt wie eine rote Karte (−3), ohne zusätzlichen Abzug für die gelben Karten.
+- Gegentore und «zu null» zählen nur, solange der Spieler auf dem Platz steht (so liefert es Sportmonks, wie bei FPL).
+- Genau 60 Minuten geben 2 Punkte.
+- Spielen Captain und Vize beide nicht, wird niemand verdoppelt.
+- Ein verschobenes oder abgebrochenes Spiel hält die Runde provisorisch, bis es nachgeholt oder abgesagt ist.
+- Das erste Chip-Set gilt bis Runde 33 (Anforderungen CHP-01/02/04). Die Spielregeln, Abschnitt 6, nennen Runde 19.
+- Neue Spieler aus einem Aufgebot, die der Import noch nicht kennt, werden ohne Preis angelegt.
+
 ## 2026-12-20 Systementwurf M2
 - Spielregeln (Kader, Aufstellung, Chips, Deadline) verbindlich in SQL-Funktionen, Punkteberechnung in Python. Grund: Mit dem eigenen Login könnte ein Manager Flask umgehen.
 - Vereinswechsel wie FPL: Spieler bleibt im Kader und zählt beim neuen Verein; vorübergehend 4 pro Verein möglich, aber kein weiterer Kauf dieses Vereins.

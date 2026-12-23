@@ -1,0 +1,60 @@
+name: Auswertung
+
+# Friert Kader nach der Deadline ein, holt Spielstatistiken und rechnet die Punkte.
+# Läuft an Spieltagen selbst alle 15 Minuten weiter, bis alle Spiele fertig sind (GitHub startet
+# geplante Läufe oft verspätet, darum die Schleife). Ohne Spiel endet der Lauf nach wenigen Sekunden.
+# Final wird eine Runde im täglichen Lauf von «Import Stammdaten» am Morgen danach.
+#
+# Von Hand: Actions > «Auswertung» > «Run workflow», mit oder ohne Rundennummer.
+# Braucht die Repository-Secrets SPORTMONKS_API_TOKEN und SUPABASE_SECRET_KEY.
+
+on:
+  schedule:
+    - cron: "7,37 10-22 * * *"     # UTC, also 11/12 Uhr bis Mitternacht Schweizer Zeit
+  workflow_dispatch:
+    inputs:
+      runde:
+        description: "Rundennummer (leer = alle offenen Runden)"
+        required: false
+      aufgabe:
+        description: "Was soll laufen?"
+        type: choice
+        options: ["Statistik und Punkte", "nur Punkte"]
+        default: "Statistik und Punkte"
+
+permissions:
+  contents: read
+
+# Nie zwei Auswertungen gleichzeitig; ein laufender Lauf wird nicht abgebrochen
+concurrency:
+  group: auswertung
+  cancel-in-progress: false
+
+jobs:
+  auswerten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SUPABASE_URL: https://vzlgyhkjsvnujcnnvzqw.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      SPORTMONKS_API_TOKEN: ${{ secrets.SPORTMONKS_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Nach Zeitplan
+        if: github.event_name == 'schedule'
+        run: python -m jobs.auswerten --schleife
+      - name: Von Hand
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RUNDE: ${{ inputs.runde }}
+          AUFGABE: ${{ inputs.aufgabe }}
+        run: |
+          args=()
+          if [ -n "$RUNDE" ]; then args+=(--runde "$RUNDE"); fi
+          if [ "$AUFGABE" = "nur Punkte" ]; then args+=(--nur-punkte); fi
+          python -m jobs.auswerten "${args[@]}"

@@ -16,4 +16,17 @@
   {% endif %}
   <p class="muted" style="margin:1.5rem 0 0; font-size:.88rem">Passwort vergessen oder ändern? <a class="akzent" href="{{ url_for('auth.passwort_vergessen') }}">Reset-Mail anfordern</a></p>
 </div>
+
+<div class="formular karte gefahr">
+  <div class="label">Konto löschen</div>
+  <p class="muted" style="margin:.5rem 0 1rem; font-size:.9rem">Löscht dein Login, dein Team, alle Kader und Punkte. Du verschwindest aus der Rangliste. Das lässt sich nicht rückgängig machen.</p>
+  <button class="knopf" type="button" data-dialog="loeschen">Konto löschen</button>
+</div>
+<dialog id="loeschen" class="popup" aria-label="Konto löschen">
+  <h2>Konto endgültig löschen?</h2>
+  <form method="post" action="{{ url_for('konto.loeschen') }}" style="margin-top:1rem">
+    <label class="feld"><span>Tippe zur Bestätigung LÖSCHEN</span><input name="bestaetigung" required autocomplete="off" pattern="\s*[Ll][Öö][Ss][Cc][Hh][Ee][Nn]\s*"></label>
+    <div class="aktionen"><button class="knopf" type="button" data-zu>Abbrechen</button><button class="knopf rot">Endgültig löschen</button></div>
+  </form>
+</dialog>
 {% endblock %}

@@ -2,7 +2,7 @@
 
 Entwurf M2 (Systementwurf), Stand 20.12.2026. Grundlage: [Anforderungen](https://app.notion.com/p/43bfdaade352815b9dabd5b02d221e9c) (R1 zuerst), [Spielregeln](https://app.notion.com/p/43bfdaade35281a59067ea7b8db0d86c) und das BPMN-Diagramm «Ablauf einer Spielrunde» (v2).
 
-Umgesetzt als Migrationen in `supabase/migrations/2026122013*.sql`, am 20.12.2026 auf Supabase angewendet. Offene Fragen stehen am Schluss.
+Umgesetzt als Migrationen in `supabase/migrations/2026122013*.sql`, am 20.12.2026 auf Supabase angewendet. `20261223140000_konto_und_transfers.sql` kommt mit `supabase db push` dazu. Offene Fragen stehen am Schluss.
 
 ## Grundideen
 
@@ -170,7 +170,7 @@ Namen deutsch, ohne Umlaute, Einzahl, snake_case. IDs der Stammdaten sind `int g
 |---|---|---|---|
 | `team` | id, name, erste_runde_id, erstellt_am | `id` = `auth.users.id`, `on delete cascade`: Löscht ein Manager sein Konto, verschwinden alle seine Daten mit (BEN-06). Name eindeutig, 3–30 Zeichen | BEN-05, BEN-06, KAD-06 |
 | `team_runde` | team_id, spielrunde_id, gratis_transfers, transfers_total, transfers_bezahlt, transfer_abzug, punkte_brutto, punkte, provisorisch, berechnet_am | PK (team_id, spielrunde_id). Eine Zeile pro Team und Runde, in der das Team mitspielt | TRA-02/03, PKT-02, PKT-04, LIG-01 |
-| `kader_eintrag` | team_id, spielrunde_id, platz, spieler_id, kaufpreis, ist_captain, ist_vize, faktor, punkte | PK (team_id, spielrunde_id, spieler_id), UK (team_id, spielrunde_id, platz), aufgeschoben geprüft, damit Plätze getauscht werden können. Platz 1–11 = Startelf, 12–15 = Bank in Wechselreihenfolge. FK (team_id, spielrunde_id) auf `team_runde`. `faktor` und `punkte` setzt der Job nach Auto-Wechsel, Captain und Chip | KAD-02–04, AUF-01–03, AUF-07–09, TRA-05, UI-15 |
+| `kader_eintrag` | team_id, spielrunde_id, platz, spieler_id, kaufpreis, ist_captain, ist_vize, faktor, punkte | PK (team_id, spielrunde_id, spieler_id), UK (team_id, spielrunde_id, platz), aufgeschoben geprüft, damit Plätze getauscht werden können. Platz 1–11 = Startelf, 12–15 = Bank in Wechselreihenfolge. FK (team_id, spielrunde_id) auf `team_runde`. `punkte` sind die Rohpunkte des Spielers in der Runde, `faktor` (0 bis 3) kommt aus Auto-Wechsel, Captain und Chip. Gezählt wird `punkte × faktor` | KAD-02–04, AUF-01–03, AUF-07–09, TRA-05, UI-15 |
 | `transfer` | id, team_id, spielrunde_id, spieler_raus_id, spieler_rein_id, preis_raus, preis_rein, kostenlos, erstellt_am | Ein Transfer gilt für die Runde, vor deren Deadline er gemacht wurde. `kostenlos` bei Wildcard, Free Hit und vor der ersten Deadline | TRA-01–05, TRA-06 (R3) |
 | `chip_einsatz` | team_id, chip, haelfte, spielrunde_id, erstellt_am | PK (team_id, chip, haelfte): jeder Chip einmal pro Hälfte. UK (team_id, spielrunde_id): max. 1 Chip pro Runde. `chip` als Enum (wildcard, free_hit, triple_captain, bench_boost). Löschen bis zur Deadline erlaubt (CHP-06) | CHP-01–06, UI-18 |
 | `liga` (R2) | id, name, code, erstellt_von, erstellt_am | Code eindeutig, 6 Zeichen, zufällig | LIG-02 |
@@ -201,7 +201,7 @@ Das folgt dem BPMN-Diagramm «Ablauf einer Spielrunde» v2.
 
 1. **Vor der Deadline (Runde N offen):** Der Manager ändert `kader_eintrag`, `transfer` und `chip_einsatz` mit `spielrunde_id = N`. Jede Änderung läuft über eine Datenbankfunktion (siehe RLS), die Regeln und Deadline prüft.
 2. **Deadline erreicht:** Ab `now() >= deadline` lehnt die Datenbank jede Änderung für Runde N ab. Der nächste Job-Lauf setzt `status = laufend` und legt für Runde N+1 die `team_runde`- und `kader_eintrag`-Zeilen als Kopie an (nach einem Free Hit die Kopie von Runde N-1). Dabei schreibt er die Gratis-Transfers gut: `min(5, übrige + 1)`.
-3. **Während der Spiele:** Der Job schreibt `spieler_statistik` mit `stand = live` und berechnet daraus provisorische Punkte. Sportmonks liefert alle nötigen Werte live (Test 20.12.2026). Intervall: alle 15 Minuten (entschieden 20.12.2026).
+3. **Während der Spiele:** Der Job schreibt `spieler_statistik` mit `stand = live` und berechnet daraus provisorische Punkte. Ob Sportmonks alle Werte wirklich live liefert, zeigt erst der erste Spieltag nach der Winterpause (siehe [sportmonks.md](sportmonks.md)); fehlende Werte bleiben `null`. Intervall: alle 15 Minuten (entschieden 20.12.2026).
 4. **Nach Spielende:** finale Statistiken, Auto-Wechsel (AUF-08), Captain/Vize (AUF-09), Chip-Wirkung, Transferabzug. Ergebnis in `kader_eintrag.faktor/punkte` und `team_runde.punkte`.
 5. **Morgen nach dem letzten Spiel:** `status = final`, `final_am` gesetzt (PKT-04). Hat die Runde ein verschobenes Spiel, bleibt sie `provisorisch`, bis auch das Nachholspiel final ist. Gerechnet wird immer mit dem eingefrorenen Kader der ursprünglichen Runde (PKT-07).
 
@@ -246,15 +246,17 @@ Ein Transfer ändert mehrere Tabellen auf einmal (`kader_eintrag`, `transfer`, `
 | `aufstellung_speichern(runde, plaetze[], captain, vize)` | Deadline, Formation (1 TH, mind. 3 VE, mind. 1 ST), Captain und Vize in der Startelf | AUF-01–05 |
 | `chip_setzen(runde, chip)` / `chip_entfernen(runde)` | Deadline, Chip noch verfügbar, max. 1 pro Runde, Wildcard nicht zurücknehmbar nach Transfers | CHP-03–06 |
 
+`konto_loeschen()` löscht das eigene Login; Team, Kader und Punkte verschwinden über `on delete cascade` mit (BEN-06).
+
 Dazu kommen `liga_erstellen(name)` und `liga_beitreten(code)` für private Ligen sowie für den Job `runde_vorbereiten_alle(runde)`: Nach einer Deadline legt sie für alle Teams die nächste Runde an (Kopie des Kaders, Gratis-Transfer gutschreiben). Dieselbe Logik läuft auch beim ersten Speichern in einer neuen Runde, falls der Job noch nicht gelaufen ist.
 
-Gratis-Transfers: In der ersten Runde eines Teams sind alle Transfers gratis, danach gibt es pro Runde 1 dazu, höchstens 5. Transfers unter Wildcard oder Free Hit verbrauchen keine. Wird ein Spieler in derselben Runde gekauft und wieder verkauft, zählt das als ein Transfer; ein Rückkauf hebt den Transfer auf.
+Gratis-Transfers: In der ersten Runde eines Teams sind alle Transfers gratis, danach gibt es pro Runde 1 dazu, höchstens 5. Transfers unter Wildcard oder Free Hit verbrauchen keine. Wird ein Spieler in derselben Runde gekauft und wieder verkauft, zählt das als ein Transfer; ein Rückkauf hebt den Transfer auf. Ketten werden zusammengefasst: A → X und X → Y zählen als A → Y.
 
 Die gleichen Regeln stehen zusätzlich im Python-Modul `fantasy/regeln.py`, damit die App klare Fehlermeldungen zeigen kann (KAD-05). Die Datenbank ist die letzte Sicherung (QA-12).
 
 ## Tests
 
-`tests/db/` prüft Regeln und RLS mit pytest gegen ein lokales Postgres, in dem `tests/db/supabase_stub.sql` die Supabase-Rollen und `auth.uid()` nachbildet. Die GitHub Action «Datenbank-Tests» führt sie bei jedem PR aus, der Migrationen ändert. Lokal:
+`tests/db/` prüft Regeln und RLS mit pytest gegen ein lokales Postgres, in dem `tests/db/supabase_stub.sql` die Supabase-Rollen und `auth.uid()` nachbildet. `tests/db/test_app.py` prüft dazu Seiten und Jobs von Anfang bis Ende: `tests/lokal/supabase_lokal.py` startet PostgREST mit einem nachgebauten Login. Die GitHub Action «Tests» führt alles bei jedem PR aus. Lokal:
 
 ```
 pip install -r requirements-dev.txt

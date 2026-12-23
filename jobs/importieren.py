@@ -17,14 +17,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 
-from .sportmonks import Sportmonks
+from . import datenbank
+from .sportmonks import Sportmonks, SportmonksFehler
 
 # Sportmonks position_id -> unsere Position
 POSITIONEN = {24: "TH", 25: "VE", 26: "MF", 27: "ST"}
@@ -155,9 +155,16 @@ def holen(sm: Sportmonks) -> Stammdaten:
     teams = sm.vereine(s["id"])
     daten.vereine = [verein_zeile(t) for t in teams]
 
+    if not teams:
+        raise SportmonksFehler("Sportmonks liefert keine Vereine")
+
     gesehen = set()
     for t in teams:
-        for eintrag in sm.kader(s["id"], t["id"]):
+        kader = sm.kader(s["id"], t["id"])
+        if not kader:
+            # Sonst würden alle Spieler des Vereins fälschlich deaktiviert (DAT-05)
+            raise SportmonksFehler(f"Sportmonks liefert kein Kader für {t['name']}")
+        for eintrag in kader:
             z = spieler_zeile(eintrag, t["id"])
             if z is None:
                 daten.hinweise.append(f"Ohne Position übersprungen: {(eintrag.get('player') or {}).get('display_name')} ({t['name']})")
@@ -191,15 +198,10 @@ def holen(sm: Sportmonks) -> Stammdaten:
 
 # Schreiben ------------------------------------------------------------------
 
-def _stueckweise(liste, n=500):
-    for i in range(0, len(liste), n):
-        yield liste[i:i + n]
-
-
 def _upsert(db, tabelle: str, zeilen: list[dict], konflikt: str = "sportmonks_id") -> dict:
     """Upsert und Zuordnung sportmonks_id -> id zurückgeben."""
     ids = {}
-    for teil in _stueckweise(zeilen):
+    for teil in datenbank.stueckweise(zeilen):
         res = db.table(tabelle).upsert(teil, on_conflict=konflikt).execute()
         for z in res.data:
             if "sportmonks_id" in z:
@@ -208,6 +210,9 @@ def _upsert(db, tabelle: str, zeilen: list[dict], konflikt: str = "sportmonks_id
 
 
 def schreiben(db, d: Stammdaten, platzhalterpreise: bool = False) -> dict:
+    # Neue Saison: die bisherige zuerst abschalten, es darf nur eine aktive geben
+    db.table("saison").update({"aktiv": False}).eq("aktiv", True) \
+        .or_(f"sportmonks_id.is.null,sportmonks_id.neq.{int(d.saison['sportmonks_id'])}").execute()
     saison_id = _upsert(db, "saison", [d.saison])[d.saison["sportmonks_id"]]
 
     runden = db.table("spielrunde").upsert(
@@ -221,14 +226,17 @@ def schreiben(db, d: Stammdaten, platzhalterpreise: bool = False) -> dict:
     spieler_id = _upsert(db, "spieler", spieler)
 
     # Spieler, die in keinem Kader mehr stehen, deaktivieren statt löschen (DAT-04)
-    bisher = db.table("spieler").select("id,sportmonks_id").eq("aktiv", True).execute().data
+    bisher = datenbank.alle(lambda: db.table("spieler").select("id,sportmonks_id").eq("aktiv", True).order("id"))
     weg = [z["id"] for z in bisher if z["sportmonks_id"] not in spieler_id]
-    for teil in _stueckweise(weg, 100):
+    for teil in datenbank.stueckweise(weg, 100):
         db.table("spieler").update({"aktiv": False}).in_("id", teil).execute()
 
+    # Ein Spiel bleibt in seiner ursprünglichen Runde, auch wenn es verschoben wird (PKT-07)
+    bisherige_runde = {z["sportmonks_id"]: z["spielrunde_id"] for z in datenbank.alle(
+        lambda: db.table("spiel").select("id,sportmonks_id,spielrunde_id").order("id"))}
     spiele = [{
         "sportmonks_id": z["sportmonks_id"],
-        "spielrunde_id": runde_id[z["runde_nummer"]],
+        "spielrunde_id": bisherige_runde.get(z["sportmonks_id"], runde_id[z["runde_nummer"]]),
         "heim_verein_id": verein_id[z["heim_sm"]],
         "gast_verein_id": verein_id[z["gast_sm"]],
         "anpfiff": z["anpfiff"], "status": z["status"],
@@ -239,6 +247,13 @@ def schreiben(db, d: Stammdaten, platzhalterpreise: bool = False) -> dict:
     ausfaelle = [{k: v for k, v in z.items() if k != "spieler_sm"} | {"spieler_id": spieler_id[z["spieler_sm"]]}
                  for z in d.ausfaelle]
     _upsert(db, "spieler_ausfall", ausfaelle)
+    # Liefert Sportmonks einen offenen Ausfall nicht mehr, ist er vorbei (FSL-19)
+    geliefert = {z["sportmonks_id"] for z in ausfaelle}
+    gestern = (date.today() - timedelta(days=1)).isoformat()
+    offen = datenbank.alle(lambda: db.table("spieler_ausfall").select("id,sportmonks_id,von").is_("bis", "null").order("id"))
+    beendet = [z["id"] for z in offen if z["sportmonks_id"] not in geliefert]
+    for teil in datenbank.stueckweise(beendet, 100):
+        db.table("spieler_ausfall").update({"bis": gestern}).in_("id", teil).execute()
 
     preise = 0
     if platzhalterpreise:
@@ -275,7 +290,17 @@ def main(argv=None) -> int:
     load_dotenv()
 
     sm = Sportmonks(max_alter=None if args.aus_cache else timedelta(hours=12), nur_cache=args.aus_cache)
-    d = holen(sm)
+    try:
+        d = holen(sm)
+    except SportmonksFehler as e:
+        if not args.trocken and (db := datenbank.verbinden()):
+            try:
+                with datenbank.lauf(db, "stammdaten"):
+                    raise
+            except SportmonksFehler:
+                pass
+        print(f"Import abgebrochen: {e}", file=sys.stderr)
+        return 1                                  # Fehlerstatus: GitHub benachrichtigt per E-Mail
     info = zusammenfassung(d)
     print(f"Sportmonks: {sm.calls} API-Calls")
     for k, v in info.items():
@@ -285,23 +310,14 @@ def main(argv=None) -> int:
     if args.trocken:
         return 0
 
-    key = os.environ.get("SUPABASE_SECRET_KEY")
-    if not key:
+    db = datenbank.verbinden()
+    if db is None:
         print("SUPABASE_SECRET_KEY fehlt in .env, nichts geschrieben.", file=sys.stderr)
         return 2
-    from supabase import create_client
-    db = create_client(os.environ["SUPABASE_URL"], key)
-
-    lauf = db.table("import_lauf").insert({"typ": "stammdaten"}).execute().data[0]["id"]
-    try:
+    with datenbank.lauf(db, "stammdaten") as info:
         ergebnis = schreiben(db, d, platzhalterpreise=args.platzhalterpreise)
-    except Exception as e:
-        db.table("import_lauf").update({"status": "fehler", "meldung": str(e)[:1000],
-                                        "beendet_am": datetime.now(timezone.utc).isoformat()}).eq("id", lauf).execute()
-        raise
-    db.table("import_lauf").update({"status": "ok", "details": ergebnis | {"api_calls": sm.calls},
-                                    "meldung": "; ".join(d.hinweise)[:1000] or None,
-                                    "beendet_am": datetime.now(timezone.utc).isoformat()}).eq("id", lauf).execute()
+        info["details"] = ergebnis | {"api_calls": sm.calls}
+        info["meldung"] = "; ".join(d.hinweise)
     print("Geschrieben:", ergebnis)
     return 0
 

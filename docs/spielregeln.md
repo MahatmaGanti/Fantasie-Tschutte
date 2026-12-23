@@ -1,46 +1,45 @@
 # Spielregeln
 
-Erster Entwurf, angelehnt an FPL. Alle Zahlen sind Vorschläge und noch [offen].
+Verbindlich ist die Seite [Spielregeln in Notion](https://app.notion.com/p/43bfdaade35281a59067ea7b8db0d86c). Hier steht, was die App umsetzt (Stand 23.12.2026). Die Punktewerte liegen in der Tabelle `punkteregel` und erscheinen in der App unter `/regeln`.
 
 ## Kader
 - 15 Spieler: 2 Torhüter, 5 Verteidiger, 5 Mittelfeldspieler, 3 Stürmer
-- Budget: 100.0 Mio. [offen]
-- Maximal 3 Spieler pro Club [offen], die Super League hat nur 12 Teams
+- Budget 100.0 Mio., Preise fix während der Saison, mindestens 3.5 Mio.
+- Höchstens 3 Spieler pro Verein. Wechselt ein Spieler den Verein, bleibt er im Kader
 
 ## Aufstellung
-- 11 Spieler spielen, 4 sitzen auf der Bank
-- Erlaubte Formationen: mindestens 1 TW, 3 VE, 2 MF, 1 ST
-- Captain bekommt doppelte Punkte, Vize-Captain springt ein, wenn der Captain nicht spielt
-- Automatische Einwechslung von der Bank, wenn ein Spieler nicht spielt
+- 11 Spieler in der Startelf, 4 auf der Bank
+- Formation: 1 TH, mindestens 3 VE, mindestens 1 ST
+- Der Captain zählt doppelt. Spielt er nicht, übernimmt der Vize
+- Wer 0 Minuten spielt, wird durch den ersten Bankspieler ersetzt, mit dem die Formation gültig bleibt. Torhüter nur gegen Torhüter
 
 ## Transfers
-- 1 Gratis-Transfer pro Spielrunde, maximal 2 ansparbar [offen]
+- Bis zur ersten Deadline unbegrenzt gratis, danach 1 Gratis-Transfer pro Runde, bis 5 ansparbar
 - Jeder weitere Transfer kostet 4 Punkte
-- Deadline: [offen] z. B. 90 Minuten vor dem ersten Spiel der Runde
+- Deadline: 90 Minuten vor dem ersten Spiel, das in der Runde noch stattfindet
+- Kauf und Verkauf desselben Spielers in einer Runde heben sich auf
 
-## Spielerpreise
-- Startpreis pro Spieler festlegen. [offen] Manuell oder aus Daten ableiten?
-- Preisänderungen während der Saison: [offen]
+## Chips
+Wildcard, Free Hit, Triple Captain und Bench Boost, je einmal bis Runde 33 und einmal ab Runde 34. Höchstens ein Chip pro Runde.
 
-## Punktesystem
+## Punkte
 
-| Aktion | TW | VE | MF | ST |
+| Aktion | TH | VE | MF | ST |
 |---|---|---|---|---|
-| Einsatz bis 59 Min. | 1 | 1 | 1 | 1 |
-| Einsatz ab 60 Min. | 2 | 2 | 2 | 2 |
-| Tor | 6 | 6 | 5 | 4 |
+| Einsatz unter 60 Minuten | 1 | 1 | 1 | 1 |
+| Einsatz ab 60 Minuten | 2 | 2 | 2 | 2 |
+| Tor | 10 | 6 | 5 | 4 |
 | Assist | 3 | 3 | 3 | 3 |
-| Zu null (ab 60 Min.) | 4 | 4 | 1 | 0 |
-| Je 2 Gegentore | -1 | -1 | 0 | 0 |
+| Zu null (mind. 60 Minuten) | 4 | 4 | 1 | 0 |
 | Je 3 Paraden | 1 | 0 | 0 | 0 |
 | Penalty gehalten | 5 | 0 | 0 | 0 |
+| Je 2 Gegentore | -1 | -1 | 0 | 0 |
 | Penalty verschossen | -2 | -2 | -2 | -2 |
 | Gelbe Karte | -1 | -1 | -1 | -1 |
 | Rote Karte | -3 | -3 | -3 | -3 |
 | Eigentor | -2 | -2 | -2 | -2 |
 
-[offen] Bonuspunkte für die besten Spieler eines Spiels? Hängt davon ab, welche Daten Sportmonks liefert.
+Sonderfälle wie Gelb-Rot oder abgebrochene Spiele: [entscheide.md](entscheide.md).
 
-## Saison und Spielrunden
-- Eine Spielrunde entspricht einer Runde der Super League
-- [offen] Umgang mit verschobenen Spielen und der Meisterschafts- bzw. Abstiegsrunde
+## Verschobene Spiele
+Zählen für die ursprüngliche Runde und das damalige Kader. Bis zum Nachholspiel bleibt die Runde provisorisch.

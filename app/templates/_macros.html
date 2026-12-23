@@ -18,6 +18,25 @@
 {% if s.gegner_kuerzel %}{{ s.gegner_kuerzel }} <span class="muted">({{ "H" if s.heim else "A" }})</span>{% else %}<span class="muted">–</span>{% endif %}
 {%- endmacro %}
 
+{% macro trikot_vorlage() -%}
+<template id="trikot-vorlage">{{ trikot(none) }}</template>
+{%- endmacro %}
+
+{% macro punktestand(p) -%}{{ "–" if p is none else ("−" ~ (-p) if p < 0 else p) }}{%- endmacro %}
+
+{# Resultat, Anpfiff oder Status eines Spiels #}
+{% macro spielstand(s) -%}
+{% if s.status in ("beendet", "live") and s.tore_heim is not none %}
+  <div class="resultat">{{ s.tore_heim }}:{{ s.tore_gast }}</div>
+  {% if s.status == "live" %}<span class="status-pill live">läuft</span>{% else %}<div class="anpfiff">{{ s.anpfiff | zeit }}</div>{% endif %}
+{% elif s.status in ("verschoben", "abgesagt") %}
+  <span class="status-pill verschoben">{{ s.status }}</span>
+{% elif s.anpfiff %}
+  <div class="resultat klein">{{ s.anpfiff | zeit("%H:%M") }}</div>
+  <div class="anpfiff">{{ s.anpfiff | datum("%d.%m.%Y") }}</div>
+{% else %}<span class="muted">offen</span>{% endif %}
+{%- endmacro %}
+
 {% macro countdown(deadline, klein=false) -%}
 <div class="countdown {{ 'klein' if klein }}" data-deadline="{{ deadline }}" title="Deadline {{ deadline | datum }}">
   <div class="karte"><b data-t="d">–</b><span>Tage</span></div>

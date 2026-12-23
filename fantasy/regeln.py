@@ -14,6 +14,11 @@ KADER_SOLL = {"TH": 2, "VE": 5, "MF": 5, "ST": 3}
 MAX_PRO_VEREIN = 3
 CHIPS = {"wildcard": "Wildcard", "free_hit": "Free Hit", "triple_captain": "Triple Captain",
          "bench_boost": "Bench Boost"}
+CHIP_TEXT = {"wildcard": "Unbegrenzt gratis Transfers, das neue Kader bleibt.",
+             "free_hit": "Unbegrenzt gratis Transfers, nach der Runde kommt dein altes Kader zurück.",
+             "triple_captain": "Der Captain zählt dreifach statt doppelt.",
+             "bench_boost": "Auch die 4 Bankspieler holen Punkte."}
+LETZTE_RUNDE_ERSTES_SET = 33
 
 
 def kaderwert(spieler: list[dict]) -> float:
@@ -50,6 +55,30 @@ def kader_fehler(spieler: list[dict], neu_ids: set[int] | None = None) -> list[s
     if wert > BUDGET + 1e-9:
         fehler.append(f"Das Kader kostet {wert:.1f} Mio., das Budget ist {BUDGET:.0f} Mio.")
     return fehler
+
+
+GRATIS_MAX = 5
+KOSTEN_PRO_TRANSFER = 4
+
+
+def gratis_transfers(vorher: int, gebraucht: int) -> int:
+    """Gratis-Transfers der nächsten Runde: übrige plus 1, höchstens 5 (TRA-02)."""
+    return min(GRATIS_MAX, max(0, vorher - gebraucht) + 1)
+
+
+def transferkosten(alt: set[int], neu: set[int], bisher: list[dict], gratis: int, unbegrenzt: bool) -> dict:
+    """Transfers der Runde nach dem Speichern und ihr Punkteabzug (TRA-02, TRA-03).
+
+    bisher: schon gespeicherte Transfers der Runde. Gezählt wird gegen das Kader vom Rundenanfang,
+    darum hebt ein Rückkauf einen Transfer wieder auf.
+    """
+    if not alt:                                    # erstes Kader
+        return {"anzahl": 0, "bezahlt": 0, "abzug": 0, "gratis_uebrig": None}
+    anfang = (alt - {t["spieler_rein_id"] for t in bisher}) | {t["spieler_raus_id"] for t in bisher}
+    anzahl = len(neu - anfang)
+    bezahlt = 0 if unbegrenzt else max(0, anzahl - gratis)
+    return {"anzahl": anzahl, "bezahlt": bezahlt, "abzug": bezahlt * KOSTEN_PRO_TRANSFER,
+            "gratis_uebrig": None if unbegrenzt else max(0, gratis - anzahl)}
 
 
 def formation(startelf: list[dict]) -> str:

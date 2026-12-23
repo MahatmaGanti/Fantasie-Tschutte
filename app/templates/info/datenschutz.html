@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Datenschutz · Fantasie Tschutte{% endblock %}
+{% block content %}
+<article class="text">
+  <div class="label">Rechtliches</div>
+  <h1>Datenschutz</h1>
+  <p class="einstieg">Wir speichern nur, was es zum Mitspielen braucht. Keine Werbung, keine Statistik über dein Verhalten, keine Weitergabe zu Werbezwecken.</p>
+  <h2>Verantwortlich</h2>
+  {% include "info/_betreiber.html" %}
+  <h2>Welche Daten wir bearbeiten</h2>
+  <ul>
+    <li><b>E-Mail-Adresse und Passwort</b> für dein Login, zur Bestätigung deines Kontos und zum Zurücksetzen des Passworts. Das Passwort ist nur als Hash gespeichert, wir können es nicht lesen.</li>
+    <li><b>Teamname</b>, dein Kader, deine Transfers und deine Punkte. Andere angemeldete Manager sehen deinen Teamnamen, deine Punkte und nach der Deadline dein Kader. Deine E-Mail-Adresse sehen sie nicht.</li>
+    <li><b>Technische Daten</b> wie IP-Adresse und Zeitpunkt des Aufrufs. Sie fallen bei unseren Dienstleistern an, damit die Seite funktioniert und sicher bleibt.</li>
+  </ul>
+  <h2>Cookies</h2>
+  <p>Es gibt ein einziges eigenes Cookie. Es hält dich angemeldet und ist dafür nötig. Schriften und Skripte liefern wir selbst aus, es werden keine fremden Server geladen.</p>
+  <h2>Wo die Daten liegen</h2>
+  <ul>
+    <li><b>Supabase</b> (Datenbank und Login): Rechenzentrum in Zürich.</li>
+    <li><b>Render</b> (Webserver): Rechenzentrum in Frankfurt.</li>
+  </ul>
+  <p>Beide Firmen haben auch Standorte in den USA. Von dort kann im Rahmen des Supports auf Daten zugegriffen werden.</p>
+  <h2>Wie lange</h2>
+  <p>Solange du ein Konto hast. Löschst du es unter <a class="akzent" href="{{ url_for('konto.index') }}">Konto</a>, sind Login, Team, Kader und Punkte sofort aus der Datenbank gelöscht. In Sicherungskopien des Anbieters können sie noch kurze Zeit vorhanden sein.</p>
+  <h2>Deine Rechte</h2>
+  <p>Du kannst Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen. Schreib uns dazu eine E-Mail. Beschweren kannst du dich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB).</p>
+  <p class="muted">Stand: 23.12.2026</p>
+</article>
+{% endblock %}

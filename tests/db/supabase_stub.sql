@@ -1,8 +1,11 @@
 -- Nachbildung der Supabase-Umgebung für lokale Tests mit einem normalen Postgres.
 -- Nur für Tests, wird nie auf Supabase angewendet.
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
+-- Rollen gelten für den ganzen Server, darum nur anlegen, wenn sie fehlen
+do $$ begin
+  if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+end $$;
 create schema auth;
 create table auth.users (id uuid primary key, email text);
 create function auth.jwt() returns jsonb language sql stable as $$

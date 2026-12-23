@@ -1,6 +1,7 @@
 name: Import Stammdaten
 
 # Vereine, Spieler, Spielplan, Verletzungen und Sperren von Sportmonks nach Supabase.
+# Danach rechnet der gleiche Lauf offene Runden nach und schreibt fertige Runden fest.
 # Täglich um 05:00 UTC, oder von Hand unter Actions > «Import Stammdaten» > «Run workflow».
 # Braucht die Repository-Secrets SPORTMONKS_API_TOKEN und SUPABASE_SECRET_KEY.
 
@@ -9,9 +10,17 @@ on:
     - cron: "0 5 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   import:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://vzlgyhkjsvnujcnnvzqw.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      SPORTMONKS_API_TOKEN: ${{ secrets.SPORTMONKS_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +28,6 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt
       - run: python -m jobs.importieren
-        env:
-          SUPABASE_URL: https://vzlgyhkjsvnujcnnvzqw.supabase.co
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          SPORTMONKS_API_TOKEN: ${{ secrets.SPORTMONKS_API_TOKEN }}
+      # Danach Punkte nachrechnen und fertige Runden festschreiben, auch wenn der Import scheitert
+      - run: python -m jobs.auswerten
+        if: ${{ !cancelled() }}

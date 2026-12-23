@@ -31,8 +31,6 @@ def vorlage():
     with psycopg.connect(BASE_URL, autocommit=True) as c:
         c.execute("drop database if exists m2_test")
         c.execute("drop database if exists m2_vorlage")
-        for rolle in ("anon", "authenticated", "service_role"):
-            c.execute(f"drop role if exists {rolle}")
         c.execute("create database m2_vorlage")
     with psycopg.connect(_url("m2_vorlage"), autocommit=True) as c:
         c.execute(STUB.read_text())
