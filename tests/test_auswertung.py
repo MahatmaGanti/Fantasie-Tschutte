@@ -204,7 +204,7 @@ def test_preisliste_lesen():
     from app.admin import datei_text, preise_lesen
     text = "sportmonks_id;Spieler;Verein;Position;Preis\r\n7;Müller, Max;Thun;ST;5,5\r\n8;B;Thun;TH;\r\n9;C;Thun;TH;4\r\n"
     assert preise_lesen(datei_text(text.encode("cp1252"))) == preise_lesen(datei_text(text.encode("utf-8-sig"))) \
-        == ([(7, 5.5), (9, 4.0)], [], 1)
+        == ([(7, 5.5), (9, 4.0)], [], [8])
     assert preise_lesen("7;5.5\n8,4")[0] == [(7, 5.5)]
     assert len(preise_lesen("sportmonks_id;Preis\n7;3\n8;5.55\n9;x\n10;nan\n11;4\n11;5")[1]) == 5
     assert preise_lesen("Name;Preis\nA;5")[1]

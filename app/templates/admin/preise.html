@@ -2,9 +2,10 @@
 {% block title %}Preise · Admin{% endblock %}
 {% block content %}
 <div class="seitenkopf"><div><div class="label">Admin</div><h1 style="margin-top:.4rem">Preise hochladen</h1>
-  <p><a class="akzent" href="{{ url_for('admin.preise_vorlage') }}">Liste aller Spieler herunterladen</a>, die Spalte «Preis» ausfüllen (3.5 bis 20, z. B. 5.5), als CSV speichern und hier hochladen. Leere Felder werden übersprungen. Zuerst kommt eine Vorschau, übernommen wird erst danach.</p></div></div>
+  <p><a class="akzent" href="{{ url_for('admin.preise_vorlage') }}">Liste aller Spieler herunterladen</a>, die Spalte «Preis» ausfüllen (3.5 bis 20, z. B. 5.5), als CSV speichern und hier hochladen. Leere Felder werden übersprungen, ausser du setzt den Haken. Zuerst kommt eine Vorschau, übernommen wird erst danach.</p></div></div>
 <form class="karte" method="post" enctype="multipart/form-data" style="max-width:640px">
   <label class="feld"><span>CSV-Datei</span><input type="file" name="datei" accept=".csv,text/csv"></label>
+  <label style="display:flex; gap:.6rem; align-items:flex-start; margin-bottom:1rem"><input type="checkbox" name="leere" value="entfernen" style="width:auto; margin-top:.3rem"><span>Spieler mit leerem Preisfeld aus dem Verkauf nehmen (z. B. ausgeliehen oder weg)</span></label>
   <button class="knopf primaer" name="aktion" value="vorschau">Vorschau</button>
 </form>
 {% if fehler %}<div class="meldungen">{% for f in fehler %}<div class="meldung fehler">{{ f }}</div>{% endfor %}</div>{% endif %}
@@ -12,9 +13,10 @@
 {% if vorschau %}
 <form method="post" style="margin-top:1.25rem">
   <textarea name="text" hidden>{{ text }}</textarea>
+  {% if request.form.leere %}<input type="hidden" name="leere" value="{{ request.form.leere }}">{% endif %}
   <div class="tabelle-rahmen">
     <table><thead><tr><th>Spieler</th><th>Verein</th><th class="r">Bisher</th><th class="r">Neu</th></tr></thead>
-    <tbody>{% for v in vorschau %}<tr><td>{{ v.name }}</td><td>{{ v.verein }}</td><td class="r zahl">{{ v.alt|mio }}</td><td class="r zahl"><b>{{ v.neu|mio }}</b></td></tr>{% endfor %}</tbody></table>
+    <tbody>{% for v in vorschau %}<tr><td>{{ v.name }}</td><td>{{ v.verein }}</td><td class="r zahl">{{ v.alt|mio }}</td><td class="r zahl"><b>{% if v.neu is none %}nicht kaufbar{% else %}{{ v.neu|mio }}{% endif %}</b></td></tr>{% endfor %}</tbody></table>
   </div>
   <div class="aktionen" style="margin-top:1rem"><button class="knopf akzent" name="aktion" value="uebernehmen" {{ "disabled" if fehler }}>{{ vorschau|length }} Preise übernehmen</button></div>
 </form>

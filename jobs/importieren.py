@@ -51,6 +51,7 @@ class Stammdaten:
     spiele: list[dict] = field(default_factory=list)        # mit runde_nummer, heim_sm, gast_sm
     ausfaelle: list[dict] = field(default_factory=list)     # mit spieler_sm
     hinweise: list[str] = field(default_factory=list)
+    mehrfach: dict[int, set[int]] = field(default_factory=dict)    # Spieler in mehreren Kadern -> Vereine
 
 
 # Umwandeln (rein, ohne API und ohne Datenbank, darum gut testbar) -----------
@@ -158,7 +159,7 @@ def holen(sm: Sportmonks) -> Stammdaten:
     if not teams:
         raise SportmonksFehler("Sportmonks liefert keine Vereine")
 
-    gesehen = set()
+    neuster: dict[int, tuple[int, dict]] = {}        # Spieler -> (ID des Kadereintrags, Zeile)
     for t in teams:
         kader = sm.kader(s["id"], t["id"])
         if not kader:
@@ -168,9 +169,14 @@ def holen(sm: Sportmonks) -> Stammdaten:
             z = spieler_zeile(eintrag, t["id"])
             if z is None:
                 daten.hinweise.append(f"Ohne Position übersprungen: {(eintrag.get('player') or {}).get('display_name')} ({t['name']})")
-            elif z["sportmonks_id"] not in gesehen:
-                gesehen.add(z["sportmonks_id"])
-                daten.spieler.append(z)
+                continue
+            # Wer während der Saison innerhalb der Liga wechselt, steht in beiden Kadern: der neuste Eintrag gilt
+            sm_id, nr = z["sportmonks_id"], eintrag.get("id") or 0
+            if sm_id in neuster:
+                daten.mehrfach.setdefault(sm_id, {neuster[sm_id][1]["verein_sm"]}).add(t["id"])
+            if sm_id not in neuster or nr > neuster[sm_id][0]:
+                neuster[sm_id] = (nr, z)
+    daten.spieler = [z for _, z in neuster.values()]
 
     runden = {}
     for stage in sm.spielplan(s["id"]):
@@ -191,7 +197,7 @@ def holen(sm: Sportmonks) -> Stammdaten:
     for t in teams:
         for a in sm.ausfaelle(t["id"]):
             z = ausfall_zeile(a, s.get("starting_at") or "")
-            if z and z["spieler_sm"] in gesehen:
+            if z and z["spieler_sm"] in neuster:
                 daten.ausfaelle.append(z)
     return daten
 
@@ -209,6 +215,32 @@ def _upsert(db, tabelle: str, zeilen: list[dict], konflikt: str = "sportmonks_id
     return ids
 
 
+def verein_nach_einsatz(vereine: set[int], neuster: int, einsaetze: list[int]) -> int:
+    """Aktueller Verein eines Spielers, der in mehreren Kadern steht.
+
+    einsaetze: Vereine seiner Aufgebote, das jüngste zuerst. Hat er beim neusten Kadereintrag schon
+    im Aufgebot gestanden, gilt das letzte Aufgebot (so stimmt auch die Rückkehr aus einer Leihe).
+    Sonst ist der Wechsel frisch, und der neuste Kadereintrag gilt.
+    """
+    einsaetze = [v for v in einsaetze if v in vereine]
+    return einsaetze[0] if neuster in einsaetze else neuster
+
+
+def vereine_klaeren(db, d: Stammdaten, verein_id: dict[int, int]):
+    if not d.mehrfach:
+        return
+    sm_von = {v: k for k, v in verein_id.items()}
+    zeilen = datenbank.alle(lambda: db.table("spieler_statistik")
+                            .select("spiel_id,spieler_id,verein_id,spieler!inner(sportmonks_id),spiel!inner(anpfiff)")
+                            .in_("spieler.sportmonks_id", list(d.mehrfach)).order("spiel_id").order("spieler_id"))
+    zeilen.sort(key=lambda z: z["spiel"]["anpfiff"] or "", reverse=True)
+    for s in d.spieler:
+        if s["sportmonks_id"] in d.mehrfach:
+            einsaetze = [sm_von.get(z["verein_id"]) for z in zeilen
+                         if z["spieler"]["sportmonks_id"] == s["sportmonks_id"]]
+            s["verein_sm"] = verein_nach_einsatz(d.mehrfach[s["sportmonks_id"]], s["verein_sm"], einsaetze)
+
+
 def schreiben(db, d: Stammdaten, platzhalterpreise: bool = False) -> dict:
     # Neue Saison: die bisherige zuerst abschalten, es darf nur eine aktive geben
     db.table("saison").update({"aktiv": False}).eq("aktiv", True) \
@@ -220,6 +252,7 @@ def schreiben(db, d: Stammdaten, platzhalterpreise: bool = False) -> dict:
     runde_id = {r["nummer"]: r["id"] for r in runden}
 
     verein_id = _upsert(db, "verein", d.vereine)
+    vereine_klaeren(db, d, verein_id)
 
     spieler = [{k: v for k, v in z.items() if k != "verein_sm"} | {"verein_id": verein_id[z["verein_sm"]]}
                for z in d.spieler]

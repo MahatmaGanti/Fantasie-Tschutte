@@ -46,7 +46,7 @@ python -m jobs.importieren --aus-cache           # keine API-Calls, nur .cache/s
 
 Sportmonks-Antworten werden 12 Stunden in `.cache/sportmonks/` zwischengespeichert. Ein Lauf ohne Cache braucht rund 27 API-Calls (12 Kader, 12 Vereine mit Ausfällen, Spielplan, Saison).
 
-Die **Platzhalterpreise** (4.0 bis 10.0 Mio., zufällig pro Spieler) sind nur zum Testen. Echte Preise: in der App unter «Admin > Preise» die Spielerliste herunterladen, die Spalte «Preis» ausfüllen, als CSV speichern und hochladen. Leere Felder werden übersprungen.
+Die **Platzhalterpreise** (4.0 bis 10.0 Mio., zufällig pro Spieler) sind nur zum Testen. Echte Preise: in der App unter «Admin > Preise» die Spielerliste herunterladen, die Spalte «Preis» ausfüllen, als CSV speichern und hochladen. Leere Felder werden übersprungen. Mit dem Haken «aus dem Verkauf nehmen» verlieren diese Spieler ihren Preis und sind nicht mehr kaufbar.
 
 In GitHub läuft der Job täglich um 05:00 UTC (`.github/workflows/import-stammdaten.yml`) oder von Hand über «Run workflow». Dafür braucht das Repository die Secrets `SPORTMONKS_API_TOKEN` und `SUPABASE_SECRET_KEY`.
 
